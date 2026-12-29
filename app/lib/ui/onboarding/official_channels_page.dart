@@ -1,6 +1,6 @@
 // First-launch & post-upgrade anti-piracy notice: lists the only official
-// download channels (GitHub repository and go.chimneys.ai) alongside the
-// author's own profiles, and warns against third-party downloads or repacks.
+// download channel and the current maintainer accounts, and warns against
+// third-party downloads or repacks.
 
 import 'dart:async';
 
@@ -56,13 +56,6 @@ class OfficialChannelsPage extends StatelessWidget {
                 subtitle: AppInfo.officialRepoHost,
                 url: AppInfo.officialRepoUrl,
               ),
-              _channelTile(
-                context,
-                key: 'official-channel-website',
-                title: l10n.shellOfficialWebsite,
-                subtitle: AppInfo.officialWebsiteHost,
-                url: AppInfo.officialWebsiteUrl,
-              ),
             ],
           ),
         ),
@@ -71,28 +64,21 @@ class OfficialChannelsPage extends StatelessWidget {
           index: 2,
           child: SettingsSection(
             margin: EdgeInsets.zero,
-            title: l10n.shellOfficialAuthorSection(AppInfo.author),
+            title: l10n.hubAboutProject,
             children: [
               _channelTile(
                 context,
-                key: 'official-channel-bilibili',
-                title: l10n.hubAboutBilibili,
-                subtitle: AppInfo.authorBilibiliName,
-                url: AppInfo.authorBilibiliUrl,
+                key: 'official-channel-maintainer-github',
+                title: l10n.hubAboutMaintainer,
+                subtitle: '@${AppInfo.maintainer}',
+                url: AppInfo.maintainerGithubUrl,
               ),
               _channelTile(
                 context,
-                key: 'official-channel-x',
-                title: l10n.hubAboutX,
-                subtitle: AppInfo.authorXHandle,
-                url: AppInfo.authorXUrl,
-              ),
-              _channelTile(
-                context,
-                key: 'official-channel-author-github',
-                title: l10n.hubAboutGithub,
-                subtitle: '@${AppInfo.author}',
-                url: AppInfo.authorGithubUrl,
+                key: 'official-channel-auxiliary-github',
+                title: l10n.hubAboutAuxiliary,
+                subtitle: '@${AppInfo.auxiliary}',
+                url: AppInfo.auxiliaryGithubUrl,
               ),
             ],
           ),

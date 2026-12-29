@@ -17184,6 +17184,24 @@ class L10nEn extends L10n {
   String get hubAboutAuthor => 'Original author of DSH Go';
 
   @override
+  String get hubAboutProject => 'Project';
+
+  @override
+  String get hubAboutMaintainer => 'GitHub main account';
+
+  @override
+  String get hubAboutAuxiliary => 'GitHub auxiliary account';
+
+  @override
+  String get hubAboutProjectRepo => 'Project repository';
+
+  @override
+  String get hubAboutUpstream => 'Upstream project';
+
+  @override
+  String get hubAboutUpstreamAuthor => 'Original author';
+
+  @override
   String get hubAboutWebsite => 'Personal website';
 
   @override

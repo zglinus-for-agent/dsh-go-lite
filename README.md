@@ -4,18 +4,25 @@
 
 - 应用名：**DSH Go Lite**
 - 包名：`com.zglinus.dshgo.lite`
-- 当前版本：`2.3.3`
+- 当前版本：`2.3.3.1`
 - 平台：Android arm64-v8a，minSdk 26，targetSdk 28
 - License：AGPL-3.0（见 `LICENSE`）；`sdk/` 与 `examples/` 为 MIT
 - 发布签名：使用 `DSH Go Lite` release 证书；构建时由仓库 Secrets（`ANDROID_KEYSTORE_*`）签发
+
+## 项目信息
+
+- 主账号（维护者）：[ZGLinus](https://github.com/ZGLinus)
+- 辅助账号（自动化）：[zglinus-for-agent](https://github.com/zglinus-for-agent)
+- 项目仓库：[zglinus-for-agent/dsh-go-lite](https://github.com/zglinus-for-agent/dsh-go-lite)
+- 原项目：基于 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)（上游提交 `8d197d8a9`，原作者 `ccch1mneyyy`）
 
 ## 下载
 
 安装包发布在本仓库的 Releases 页面：
 
 - 最新版：[/releases/latest](https://github.com/zglinus-for-agent/dsh-go-lite/releases/latest)
-- 资产：`dsh-go-lite-2.3.3-arm64.apk`（约 186 MB）与 `SHA256SUMS`
-- SHA256：`1f49ba37d836c57911ba9cf00b831de459ecb16ea65c48ef6425ff95946a602d`
+- 资产：`dsh-go-lite-2.3.3.1-arm64.apk`（约 186 MB）与 `SHA256SUMS`
+- SHA256：构建完成后由 Release 页面与 `SHA256SUMS` 为准
 
 下载后允许「安装未知来源应用」即可侧载；无需 Google Play，也不需要先安装 DSH 引擎——APK 内置了 Ubuntu rootfs、Node、Python 与 DSH 引擎。
 
@@ -55,18 +62,18 @@ GitHub Actions（`ubuntu-24.04` 托管 runner）自动构建 arm64 release APK�
 - 工作流：`.github/workflows/build-apk.yml`
 - 触发：push 到 `main`（仅文档改动不触发）或手动 Actions → *Build Lite APK* → Run workflow
 - 产物：Run 的 Artifacts → `dsh-go-lite-<version>-arm64/`（含 APK 与 `SHA256SUMS`）
-- 发布：Actions 产物确认后再上传到 Releases
+- 发布：构建成功后自动创建/更新 `v<version>` Release 并上传 APK 与 `SHA256SUMS`
 
 本地构建（Linux x86_64）：
 
 ```bash
 bash runtime/build-runtime.sh arm64-v8a
-bash tooling/build-apk.sh -f arm64 --no-companion --no-star
+bash tooling/build-apk.sh -f arm64 --no-companion --no-star --build-name 2.3.3.1
 ```
 
 签名需要 `app/android/key.properties`（storeFile / storePassword / keyAlias / keyPassword）；未配置时 Android 构建会回退到 debug 签名。
 
 ## 来源与许可
 
-- 上游项目：https://github.com/ccch1mneyyy/dsh-go
+- 原项目：https://github.com/ccch1mneyyy/dsh-go（原作者 `ccch1mneyyy`）
 - 本分支按 AGPL-3.0 发布；修改版已更改应用名与包名，完整源码见本仓库

@@ -17918,6 +17918,24 @@ class L10nRu extends L10n {
   String get hubAboutAuthor => 'Автор DSH Go';
 
   @override
+  String get hubAboutProject => 'Проект';
+
+  @override
+  String get hubAboutMaintainer => 'Основной аккаунт GitHub';
+
+  @override
+  String get hubAboutAuxiliary => 'Дополнительный аккаунт GitHub';
+
+  @override
+  String get hubAboutProjectRepo => 'Репозиторий проекта';
+
+  @override
+  String get hubAboutUpstream => 'Исходный проект';
+
+  @override
+  String get hubAboutUpstreamAuthor => 'Автор';
+
+  @override
   String get hubAboutWebsite => 'Личный сайт';
 
   @override

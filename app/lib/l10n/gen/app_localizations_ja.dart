@@ -16456,6 +16456,24 @@ class L10nJa extends L10n {
   String get hubAboutAuthor => 'DSH Go 原作者';
 
   @override
+  String get hubAboutProject => 'プロジェクト情報';
+
+  @override
+  String get hubAboutMaintainer => 'GitHub メインアカウント';
+
+  @override
+  String get hubAboutAuxiliary => 'GitHub サブアカウント';
+
+  @override
+  String get hubAboutProjectRepo => 'プロジェクトリポジトリ';
+
+  @override
+  String get hubAboutUpstream => '元のプロジェクト';
+
+  @override
+  String get hubAboutUpstreamAuthor => '原作者';
+
+  @override
   String get hubAboutWebsite => '個人サイト';
 
   @override

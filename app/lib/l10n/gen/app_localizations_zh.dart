@@ -16422,6 +16422,24 @@ class L10nZh extends L10n {
   String get hubAboutAuthor => 'DSH Go 原作者';
 
   @override
+  String get hubAboutProject => '项目信息';
+
+  @override
+  String get hubAboutMaintainer => 'GitHub 主账号';
+
+  @override
+  String get hubAboutAuxiliary => 'GitHub 辅助账号';
+
+  @override
+  String get hubAboutProjectRepo => '项目仓库';
+
+  @override
+  String get hubAboutUpstream => '原项目';
+
+  @override
+  String get hubAboutUpstreamAuthor => '原作者';
+
+  @override
   String get hubAboutWebsite => '个人网站';
 
   @override

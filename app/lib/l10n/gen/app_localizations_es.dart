@@ -17387,6 +17387,24 @@ class L10nEs extends L10n {
   String get hubAboutAuthor => 'Autor original de DSH Go';
 
   @override
+  String get hubAboutProject => 'Proyecto';
+
+  @override
+  String get hubAboutMaintainer => 'Cuenta principal de GitHub';
+
+  @override
+  String get hubAboutAuxiliary => 'Cuenta auxiliar de GitHub';
+
+  @override
+  String get hubAboutProjectRepo => 'Repositorio del proyecto';
+
+  @override
+  String get hubAboutUpstream => 'Proyecto original';
+
+  @override
+  String get hubAboutUpstreamAuthor => 'Autor original';
+
+  @override
   String get hubAboutWebsite => 'Sitio web personal';
 
   @override

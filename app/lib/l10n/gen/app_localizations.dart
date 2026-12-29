@@ -30089,6 +30089,42 @@ abstract class L10n {
   /// **'DSH Go 原作者'**
   String get hubAboutAuthor;
 
+  /// No description provided for @hubAboutProject.
+  ///
+  /// In zh, this message translates to:
+  /// **'项目信息'**
+  String get hubAboutProject;
+
+  /// No description provided for @hubAboutMaintainer.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 主账号'**
+  String get hubAboutMaintainer;
+
+  /// No description provided for @hubAboutAuxiliary.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 辅助账号'**
+  String get hubAboutAuxiliary;
+
+  /// No description provided for @hubAboutProjectRepo.
+  ///
+  /// In zh, this message translates to:
+  /// **'项目仓库'**
+  String get hubAboutProjectRepo;
+
+  /// No description provided for @hubAboutUpstream.
+  ///
+  /// In zh, this message translates to:
+  /// **'原项目'**
+  String get hubAboutUpstream;
+
+  /// No description provided for @hubAboutUpstreamAuthor.
+  ///
+  /// In zh, this message translates to:
+  /// **'原作者'**
+  String get hubAboutUpstreamAuthor;
+
   /// No description provided for @hubAboutWebsite.
   ///
   /// In zh, this message translates to:

@@ -16484,6 +16484,24 @@ class L10nKo extends L10n {
   String get hubAboutAuthor => 'DSH Go 원작자';
 
   @override
+  String get hubAboutProject => '프로젝트 정보';
+
+  @override
+  String get hubAboutMaintainer => 'GitHub 메인 계정';
+
+  @override
+  String get hubAboutAuxiliary => 'GitHub 보조 계정';
+
+  @override
+  String get hubAboutProjectRepo => '프로젝트 저장소';
+
+  @override
+  String get hubAboutUpstream => '원본 프로젝트';
+
+  @override
+  String get hubAboutUpstreamAuthor => '원작자';
+
+  @override
   String get hubAboutWebsite => '개인 웹사이트';
 
   @override
