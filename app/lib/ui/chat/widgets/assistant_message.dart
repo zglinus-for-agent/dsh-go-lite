@@ -8,20 +8,16 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../desktop/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../performance/refresh_rate.dart';
-import '../../../speech/read_aloud.dart';
 import '../../../state/chat_state.dart';
 import '../../../ui_config/ui_config.dart' show UiHideItem, uiHiddenProvider;
-import '../../speech/speech_ui.dart';
 import '../../common/expand_reveal.dart';
 import '../../common/typing_indicator.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../dsh_ui/dsh_ui.dart';
 import '../../plugins/native/message_plugin_menu.dart';
-import '../../share/share_entry.dart' show shareReply;
 import '../render/markdown_body.dart';
 import 'message_actions.dart';
 import 'message_selection.dart';
@@ -61,7 +57,6 @@ class AssistantMessage extends StatefulWidget {
     this.onRegenerate,
     this.regenerating = false,
     this.onQuote,
-    this.onSecondLook,
     this.footnote,
     this.onTap,
     this.stamp,
@@ -88,7 +83,6 @@ class AssistantMessage extends StatefulWidget {
   final ValueChanged<String>? onQuote;
 
   /// 「叫别的 Agent 看看」;null = 没有别的 Agent,或这不是对话的最后一条回复。
-  final VoidCallback? onSecondLook;
 
   /// 回合脚注(这一轮在这条回复处结束),挂在操作行右端。
   final Widget? footnote;
@@ -272,21 +266,14 @@ class _AssistantMessageState extends State<AssistantMessage> {
           duration: AppMotion.standard,
           curve: AppMotion.std,
           child: actions
-              ? Consumer(
-                  builder: (context, ref, _) => ReplyActionRow(
-                    // Copy / share carry a one-line summary of each visual
-                    // reply, never its raw JSON.
-                    text: () => dshUiPlainText(text),
-                    onBranch: widget.onBranch,
-                    branching: widget.branching,
-                    onShare: () => shareReply(context, widget.item),
-                    onReadAloud: isDesktop ? null : () => readAloudReply(context, widget.item.key, dshUiPlainText(text)),
-                    reading: ref.watch(readAloudProvider.select((s) => s.phaseOf(widget.item.key))),
-                    onRegenerate: widget.onRegenerate,
-                    regenerating: widget.regenerating,
-                    onMore: () => _menu(text),
-                    trailing: widget.footnote,
-                  ),
+              ? ReplyActionRow(
+                  text: () => dshUiPlainText(text),
+                  onBranch: widget.onBranch,
+                  branching: widget.branching,
+                  onRegenerate: widget.onRegenerate,
+                  regenerating: widget.regenerating,
+                  onMore: () => _menu(text),
+                  trailing: widget.footnote,
                 )
               : const SizedBox.shrink(),
         ),
@@ -399,9 +386,6 @@ class _AssistantMessageState extends State<AssistantMessage> {
         MessageAction.copy,
         MessageAction.selectText,
         if (onQuote != null) MessageAction.quote,
-        MessageAction.share,
-        if (!isDesktop) MessageAction.readAloud,
-        if (widget.onSecondLook != null) MessageAction.secondLook,
         if (onRegenerate != null && !widget.regenerating) MessageAction.regenerate,
         if (onBranch != null && !widget.branching) MessageAction.branch,
       ],
@@ -414,12 +398,6 @@ class _AssistantMessageState extends State<AssistantMessage> {
         await showSelectTextSheet(context, text, markdown: true, onQuote: onQuote);
       case MessageAction.quote:
         onQuote?.call(text);
-      case MessageAction.share:
-        await shareReply(context, widget.item);
-      case MessageAction.readAloud:
-        readAloudReply(context, widget.item.key, text);
-      case MessageAction.secondLook:
-        widget.onSecondLook?.call();
       case MessageAction.regenerate:
         onRegenerate?.call();
       case MessageAction.branch:

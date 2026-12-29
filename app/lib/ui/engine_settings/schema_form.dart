@@ -21,8 +21,8 @@ import '../../l10n/l10n.dart';
 import '../../state/engine_settings/schema_sections.dart' show SchemaFieldSpec, SchemaFormSection;
 import '../../state/engine_settings_state.dart';
 import '../../state/settings_state.dart';
-import '../account/account_page.dart';
 import '../common/segmented_pill.dart';
+import '../onboarding/api_key_page.dart' show ApiKeyPage;
 import '../features/feature_widgets.dart';
 import '../settings/index/spot_anchor.dart' show anchorSpot;
 import '../settings/index/spots.dart' show SettingsIndex;
@@ -536,7 +536,9 @@ class SecretFieldTile extends ConsumerWidget {
         subtitleColor: error != null ? colors.danger : null,
         value: hasKey || configured ? l10n.engineFieldSharedWithModel : l10n.engineFieldNotConfigured,
         valueColor: hasKey || configured ? null : colors.warning,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountPage())),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const ApiKeyPage(onboarding: false)),
+        ),
       );
     }
     final source = SchemaFormScope.of(context);

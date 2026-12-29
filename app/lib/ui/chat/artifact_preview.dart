@@ -36,7 +36,6 @@ import '../files/table_view.dart';
 import '../files/workspace_browser.dart' show WorkspaceCardSliver, WorkspaceSearchField;
 import '../plugins/native/native_context_actions.dart' show NativeContextActionGroups, nativeArtifactId;
 import '../session/workspace_files.dart' show formatBytes;
-import '../share/share_entry.dart' show shareArtifact;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -203,8 +202,6 @@ Future<void> runArtifactAction(
         await files.open(sessionId, target);
       case ArtifactAction.openWith:
         await files.open(sessionId, target, chooser: true);
-      case ArtifactAction.share:
-        if (context.mounted) await shareArtifact(context, sessionId: sessionId, artifact: target);
       case ArtifactAction.save:
         final where = await files.saveToDownloads(sessionId, target);
         messenger?.showBriefNotice(
@@ -467,11 +464,6 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   }
 
   List<Widget> get _actions => [
-    GlassIconButton(
-      icon: ArtifactAction.share.icon,
-      tooltip: context.l10n.commonShare,
-      onPressed: _busy ? null : () => _act(ArtifactAction.share),
-    ),
     GlassIconButton(icon: AppIcons.more, tooltip: context.l10n.viewArtifactMore, onPressed: _busy ? null : _menu),
   ];
 
@@ -585,13 +577,6 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
         sessionId: widget.sessionId,
         artifact: _artifact,
         frame: frame,
-        actions: [
-          IconButton(
-            tooltip: l10n.commonShare,
-            onPressed: _busy ? null : () => _act(ArtifactAction.share),
-            icon: Icon(ArtifactAction.share.icon),
-          ),
-        ],
       );
     }
     final Widget body;

@@ -7,7 +7,7 @@
 import 'dart:io';
 
 import 'package:dsh_app/runtime/runtime_state.dart';
-import 'package:dsh_app/share_code/guest_fs.dart';
+import 'package:dsh_app/state/guest_fs.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';

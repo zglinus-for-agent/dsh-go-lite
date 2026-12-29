@@ -23,14 +23,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/adaptive_layout_state.dart';
-import '../../state/agent_backend_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../../ui/chat/chat_chrome.dart' show ChatViewport;
 import '../../ui/features/all_features_page.dart';
-import '../../ui/hive/hive_front.dart';
-import '../../ui/hive/hive_page.dart';
-import '../../ui/remote/agent_sign_in_page.dart';
-import '../../ui/remote/agents_page.dart';
 import '../../ui/settings/settings_screen.dart';
 import '../../ui/shell/adaptive/adaptive_layout.dart';
 import '../../ui/shell/adaptive/adaptive_scaffold.dart';
@@ -46,8 +41,6 @@ import 'desktop_layout_state.dart';
 import 'desktop_shortcuts.dart';
 import 'desktop_sidebar.dart';
 import 'desktop_title_bar.dart';
-import 'devices_page.dart';
-import 'first_run.dart';
 import 'right_click.dart';
 import 'window_controls.dart' show windowControlsProvider;
 
@@ -85,7 +78,7 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
     super.initState();
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        if (mounted) unawaited(ref.read(agentBackendsScanProvider.notifier).maybeRefresh());
+
       },
     );
     if (isDesktop) {
@@ -134,9 +127,6 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
   NavigatorState? get _front => _navigators[ref.read(desktopSectionProvider)]!.currentState;
 
   void show(DesktopSection section) {
-    if (section == DesktopSection.agents) {
-      unawaited(ref.read(agentBackendsScanProvider.notifier).maybeRefresh());
-    }
     if (ref.read(desktopSectionProvider) == section) {
       // Again: back to its first page.
       _front?.popUntil((route) => route.isFirst);
@@ -151,17 +141,8 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
     _navigators[DesktopSection.chat]!.currentState?.popUntil((route) => route.isFirst);
   }
 
-  void _signInAgent(String backendId) {
-    _showChat();
-    unawaited(_navigators[DesktopSection.chat]!.currentState?.push(AgentSignInPage.route(backendId, choose: true)));
-  }
-
   void _newChat() {
-    if (ref.read(activeAgentBackendProvider) != null) {
-      unawaited(ref.read(agentChatProvider.notifier).newChat());
-    } else {
-      ref.read(currentSessionProvider.notifier).select(null);
-    }
+    ref.read(currentSessionProvider.notifier).select(null);
     _showChat();
   }
 
@@ -174,10 +155,6 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
     try {
       final id = await showSessionSearch(navigator.context);
       if (id == null || !mounted) return;
-      if (ref.read(agentBackendChoiceProvider) != null) {
-        await ref.read(agentBackendChoiceProvider.notifier).select(null);
-        if (!mounted) return;
-      }
       ref.read(currentSessionProvider.notifier).select(id);
       _showChat();
     } finally {
@@ -223,7 +200,7 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
 
   /// A command from a Mac's menu bar: what its key does here.
   void _run(DesktopCommand command) {
-    if (!mounted || desktopImeComposing() || ref.read(desktopFirstRunDoneProvider) == false) return;
+    if (!mounted || desktopImeComposing()) return;
     switch (command) {
       case DesktopCommand.newChat:
         _newChat();
@@ -235,12 +212,6 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
         _toggleFold();
       case DesktopCommand.chats:
         show(DesktopSection.chat);
-      case DesktopCommand.hive:
-        show(DesktopSection.hive);
-      case DesktopCommand.devices:
-        show(DesktopSection.devices);
-      case DesktopCommand.agents:
-        show(DesktopSection.agents);
       case DesktopCommand.shortcuts:
         unawaited(showDesktopShortcuts(context));
       case DesktopCommand.checkUpdate:
@@ -254,8 +225,6 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
   @override
   Widget build(BuildContext context) {
     final layout = ref.watch(desktopLayoutProvider), section = ref.watch(desktopSectionProvider);
-    // Not known yet counts as done: the frame, not a flash of the first run.
-    final firstRun = ref.watch(desktopFirstRunDoneProvider) == false;
     _shown.add(section);
     _syncFold(layout);
     final theme = Theme.of(context);
@@ -270,24 +239,12 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
         data: _desktopTheme,
         child: RightClickAsLongPress(
           child: DesktopShortcuts(
-            onSearch: () {
-              if (!firstRun) unawaited(_search());
-            },
-            onNewChat: () {
-              if (!firstRun) _newChat();
-            },
-            onSection: (s) {
-              if (!firstRun) show(s);
-            },
-            onFold: () {
-              if (!firstRun) _toggleFold();
-            },
-            onSettings: () {
-              if (!firstRun) _openSettings();
-            },
-            onBack: () {
-              if (!firstRun) _back();
-            },
+            onSearch: () => unawaited(_search()),
+            onNewChat: _newChat,
+            onSection: show,
+            onFold: _toggleFold,
+            onSettings: _openSettings,
+            onBack: _back,
             child: Focus(
               autofocus: true,
               onKeyEvent: desktopNewLine,
@@ -304,7 +261,7 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
                       RepaintBoundary(
                         child: DesktopTitleBar(
                           folded: layout.folded,
-                          bare: firstRun,
+                          bare: false,
                           onFold: _toggleFold,
                           onSearch: _search,
                           searchKeys: commandKeys('K'),
@@ -314,15 +271,10 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
                         child: AnimatedSwitcher(
                           duration: AppMotion.of(context, AppMotion.slow),
                           switchInCurve: AppMotion.enter,
-                          child: firstRun
-                              ? DesktopFirstRun(
-                                  key: const ValueKey('first-run'),
-                                  onDone: () => unawaited(ref.read(desktopFirstRunDoneProvider.notifier).finish()),
-                                )
-                              : KeyedSubtree(
-                                  key: const ValueKey('frame'),
-                                  child: _columns(context, layout, section),
-                                ),
+                          child: KeyedSubtree(
+                            key: const ValueKey('frame'),
+                            child: _columns(context, layout, section),
+                          ),
                         ),
                       ),
                     ],
@@ -368,7 +320,6 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
           onFeatures: _openFeatures,
           onSettings: _openSettings,
           onManageWorkspaces: () => push(const WorkspacesPage()),
-          onAgentSignIn: _signInAgent,
           onUpdate: () => unawaited(showUpdateSheet(context)),
         ),
       ),
@@ -515,12 +466,7 @@ class _Root extends StatelessWidget {
   final DesktopSection section;
 
   @override
-  Widget build(BuildContext context) => switch (section) {
-    DesktopSection.chat => const _ChatColumns(),
-    DesktopSection.hive => const HiveInFront(child: HivePage()),
-    DesktopSection.devices => const DevicesPage(),
-    DesktopSection.agents => AgentsPage(onSelected: _FrameContent.of(context).onChatShown),
-  };
+  Widget build(BuildContext context) => const _ChatColumns();
 }
 
 /// The conversation and 对话详情 beside it: the tablet's columns without the rail, which

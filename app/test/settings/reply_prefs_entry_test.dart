@@ -1,5 +1,5 @@
 import 'package:dsh_app/runtime/runtime_state.dart';
-import 'package:dsh_app/share_code/guest_fs.dart';
+import 'package:dsh_app/state/guest_fs.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/settings/reply_prefs_page.dart';
@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../phone/support.dart' show FixedActiveHost;
-import '../share_code/support/fake_engine.dart' show tempGuest, writeGuest;
+import '../support/share_fakes.dart' show tempGuest, writeGuest;
 import '../shell/golden_harness.dart';
 
 void main() {

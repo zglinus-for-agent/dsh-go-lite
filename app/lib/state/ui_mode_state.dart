@@ -1,17 +1,11 @@
-// The two ways to use the app, side by side — the native interface and the
-// official DSH Web in the app (网页模式). The choice is kept and the next
-// launch opens straight into it (lib/ui/web/mode_home.dart).
-//
-// Both modes share one idea of "where you are": the active host
-// (hosts_state.dart) and the current conversation (currentSessionProvider),
-// which the web page keeps up to date while it is on screen
-// (assets/web/dsh_web_state.js). Switching therefore lands on the same
-// conversation on the same host.
+// The lite build has only the native interface: the embedded DSH Web home is
+// gone, so a stored 网页模式 choice from an older install opens the native one.
+// UiMode stays readable for callers that still ask which interface is shown;
+// [UiMode.web] is never reached or stored.
 
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
 import 'web_target.dart';
@@ -49,24 +43,12 @@ class UiModeController extends Notifier<UiModeState> {
   }
 
   Future<void> _load() async {
-    var mode = UiMode.native;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      mode = UiMode.values.asNameMap()[prefs.getString(key)] ?? UiMode.native;
-    } catch (_) {
-      // No preferences backend (tests) or an unreadable store: native.
-    }
-    // A switch made while reading back wins over the stored value.
-    if (!state.loaded) state = UiModeState(mode: mode, loaded: true);
+    if (!state.loaded) state = const UiModeState(mode: UiMode.native, loaded: true);
   }
 
-  /// Switches and remembers it for the next launch.
+  /// Only the native interface exists in the lite build.
   Future<void> set(UiMode mode) async {
-    state = UiModeState(mode: mode, loaded: true);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, mode.name);
-    } catch (_) {}
+    state = const UiModeState(mode: UiMode.native, loaded: true);
   }
 }
 

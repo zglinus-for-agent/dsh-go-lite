@@ -12,7 +12,6 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../render/markdown_body.dart';
 import 'chat_card.dart';
-import 'schedule_question_body.dart';
 
 typedef QuestionResponder = Future<void> Function(UserQuestionRequest request, List<QuestionAnswer> answers);
 
@@ -52,7 +51,7 @@ class _QuestionCardState extends State<QuestionCard> {
     if (draft case (List<Set<int>> picked, List<String> texts, List<bool> open)) {
       for (var i = 0; i < _picked.length; i++) {
         // 带补充条件的旧草稿不能去掉文字后直接当成授权/审批选择。
-        if ((_isScheduleAuthorization(i) || _isApprovalIntent(i)) && open[i] && texts[i].trim().isNotEmpty) continue;
+        if (_isApprovalIntent(i) && open[i] && texts[i].trim().isNotEmpty) continue;
         _picked[i].addAll(picked[i]);
         _custom[i].text = texts[i];
         _customOpen[i] = open[i];
@@ -78,14 +77,10 @@ class _QuestionCardState extends State<QuestionCard> {
     super.dispose();
   }
 
-  bool _isScheduleAuthorization(int i) =>
-      widget.request.raw['purpose'] == 'schedule-authorization' &&
-      widget.request.questions[i].id.startsWith('dsh-go-schedule-authorization-');
-
   bool _isApprovalIntent(int i) => widget.request.questions[i].intent?['kind'] == 'approval';
 
   // 计划授权与显式审批（如 CUA / 媒体费用确认）只接受明确选择;即使草稿里有自填内容,也不能让它启用提交或随选择发出。
-  bool _customActive(int i) => _customOpen[i] && !_isScheduleAuthorization(i) && !_isApprovalIntent(i);
+  bool _customActive(int i) => _customOpen[i] && !_isApprovalIntent(i);
 
   String? _customAnswer(int i) {
     if (!_customActive(i)) return null;
@@ -185,8 +180,7 @@ class _QuestionCardState extends State<QuestionCard> {
                 if (i > 0) const SizedBox(height: 24),
                 _QuestionBlock(
                   question: questions[i],
-                  scheduleAuthorization: _isScheduleAuthorization(i),
-                  allowCustom: !_isScheduleAuthorization(i) && !_isApprovalIntent(i),
+                  allowCustom: !_isApprovalIntent(i),
                   index: questions.length > 1 ? i + 1 : null,
                   picked: _picked[i],
                   controller: _custom[i],
@@ -241,7 +235,6 @@ class _QuestionCardState extends State<QuestionCard> {
 class _QuestionBlock extends StatelessWidget {
   const _QuestionBlock({
     required this.question,
-    required this.scheduleAuthorization,
     required this.allowCustom,
     required this.index,
     required this.picked,
@@ -254,7 +247,6 @@ class _QuestionBlock extends StatelessWidget {
   });
 
   final UserQuestion question;
-  final bool scheduleAuthorization;
   final bool allowCustom;
   final int? index;
   final Set<int> picked;
@@ -288,10 +280,7 @@ class _QuestionBlock extends StatelessWidget {
               style: AppType.eyebrow(color: dsh.textTertiary),
             ),
           ),
-        if (scheduleAuthorization)
-          ScheduleQuestionBody(text: question.question)
-        else
-          Text(question.question, style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurface, height: 1.5)),
+        Text(question.question, style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurface, height: 1.5)),
         if (question.detail case final detail? when detail.trim().isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),

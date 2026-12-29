@@ -12,7 +12,6 @@ import '../common/fade_in.dart';
 import '../common/list_page_row.dart';
 import '../common/overview_card.dart' show OverviewChevron;
 import '../common/status_chip.dart';
-import '../fx/bot_avatar/bot_avatar.dart' as fx;
 import '../theme/theme.dart';
 
 StatusTone agentTone(AgentRunState state) => switch (state) {
@@ -46,22 +45,7 @@ class AgentAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final disc = ring;
     if (name.startsWith('+')) return _LetterAvatar(name, size: size, ring: disc);
-    final bot = fx.BotAvatar(
-      id: name.trim(),
-      size: disc == null ? size : size * 0.82,
-      state: working ? fx.BotAvatarState.working : fx.BotAvatarState.idle,
-      // Glossy plastic: drawn on the first frame; plush fur bakes in the background.
-      shading: fx.BotAvatarShading.plastic,
-      excludeFromSemantics: true,
-    );
-    if (disc == null) return bot;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: ShapeDecoration(color: disc, shape: const CircleBorder()),
-      child: bot,
-    );
+    return _LetterAvatar(letterOf(name), size: size, ring: disc);
   }
 }
 

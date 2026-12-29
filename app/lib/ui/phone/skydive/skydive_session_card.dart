@@ -14,7 +14,6 @@ class _SessionCard extends ConsumerWidget {
     required this.onPickMode,
     required this.firstApp,
     required this.onPickFirstApp,
-    required this.onVoice,
     required this.onStart,
     required this.onStop,
   });
@@ -29,7 +28,6 @@ class _SessionCard extends ConsumerWidget {
   final VoidCallback onPickMode;
   final String? firstApp;
   final VoidCallback onPickFirstApp;
-  final ValueChanged<bool> onVoice;
   final VoidCallback onStart;
   final VoidCallback onStop;
 
@@ -41,10 +39,8 @@ class _SessionCard extends ConsumerWidget {
           active: s.sessionActive,
           signedIn: s.credentials != null,
           authBusy: s.authBusy,
-          voice: s.voiceEnabled,
           mode: s.captureMode,
           native: s.nativeStatus,
-          micBlocked: s.micPermissionBlocked,
           error: s.lastError,
           stop: s.lastStopReason,
         ),
@@ -60,14 +56,6 @@ class _SessionCard extends ConsumerWidget {
       children: [
         Flexible(
           child: _ModeKey(mode: s.mode, onTap: onPickMode),
-        ),
-        const SizedBox(width: 2),
-        _RoundToggle(
-          key: const ValueKey('skydive-voice-switch'),
-          icon: AppIcons.voice,
-          label: l10n.skydiveVoice,
-          on: s.voice,
-          onChanged: onVoice,
         ),
       ],
     );
@@ -96,7 +84,7 @@ class _SessionCard extends ConsumerWidget {
                   ),
                   ExpandReveal(
                     open: idle,
-                    child: _Composer(controller: task, focus: taskFocus, voice: s.voice),
+                    child: _Composer(controller: task, focus: taskFocus),
                   ),
                   if (idle && s.mode == SkydiveCaptureMode.backgroundVirtual)
                     ListPageRow(
@@ -120,14 +108,6 @@ class _SessionCard extends ConsumerWidget {
                               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhoneDndPage())),
                             ),
                           ),
-                  ),
-                  _Reveal(
-                    value: idle && s.micBlocked ? l10n.skydiveMicBlocked : null,
-                    builder: (context, text) => _FixLine(
-                      text: text,
-                      action: l10n.skydiveOpenSettings,
-                      onTap: ref.read(skydiveStateProvider.notifier).openVoiceSettings,
-                    ),
                   ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -153,7 +133,6 @@ class _SessionCard extends ConsumerWidget {
                         valueListenable: task,
                         builder: (context, value, _) => _MainKey(
                           key: mainKey,
-                          voice: s.voice,
                           action: s.active
                               ? (stopping ? _MainAction.stopping : _MainAction.stop)
                               : s.signedIn
@@ -161,7 +140,7 @@ class _SessionCard extends ConsumerWidget {
                               : s.authBusy
                               ? _MainAction.signingIn
                               : _MainAction.signIn,
-                          ready: s.voice || value.text.trim().isNotEmpty,
+                          ready: value.text.trim().isNotEmpty,
                           onTap: s.active
                               ? onStop
                               : s.signedIn
@@ -200,9 +179,6 @@ class _SessionHeader extends ConsumerWidget {
           phase: s.phase,
           asking: s.pendingConfirm != null,
           mode: s.captureMode,
-          voice: s.activeVoiceEnabled,
-          mic: s.micMuted,
-          speaker: s.speakerMuted,
         ),
       ),
     );
@@ -238,25 +214,6 @@ class _SessionHeader extends ConsumerWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
             ),
           ),
-          if (s.voice) ...[
-            _RoundToggle(
-              key: const ValueKey('skydive-mic-mute-button'),
-              icon: AppIcons.voice,
-              label: l10n.skydiveMic,
-              strike: true,
-              on: !s.mic,
-              onChanged: (on) => unawaited(ctrl.setMicMuted(!on)),
-            ),
-            const SizedBox(width: 6),
-            _RoundToggle(
-              key: const ValueKey('skydive-speaker-mute-button'),
-              icon: AppIcons.readAloud,
-              label: l10n.skydiveSpeaker,
-              strike: true,
-              on: !s.speaker,
-              onChanged: (on) => unawaited(ctrl.setSpeakerMuted(!on)),
-            ),
-          ],
         ],
       ),
     );
@@ -277,7 +234,6 @@ class _Attention extends ConsumerWidget {
           confirm: s.pendingConfirm,
           safety: s.safetyAlert,
           reconnect: s.reconnectNotice,
-          speaking: s.sessionActive && s.activeVoiceEnabled,
           marks: s.drawingCount,
         ),
       ),
@@ -352,20 +308,13 @@ class _Attention extends ConsumerWidget {
           ),
         ),
         ExpandReveal(
-          open: s.speaking || s.marks > 0,
+          open: s.marks > 0,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                if (s.speaking)
-                  CapsuleChoiceChip(
-                    key: const ValueKey('skydive-audio-clear-button'),
-                    label: l10n.skydiveInterrupt,
-                    selected: false,
-                    onSelected: () => unawaited(ctrl.sendAudioClear()),
-                  ),
                 if (s.marks > 0)
                   FluidFadeIn(
                     child: CapsuleChoiceChip(
@@ -442,11 +391,10 @@ InputDecoration _bareInput(BuildContext context, String hint, EdgeInsets padding
 
 /// The card is the text field; three things to try sit under it.
 class _Composer extends StatelessWidget {
-  const _Composer({required this.controller, required this.focus, required this.voice});
+  const _Composer({required this.controller, required this.focus});
 
   final TextEditingController controller;
   final FocusNode focus;
-  final bool voice;
 
   @override
   Widget build(BuildContext context) {
@@ -467,7 +415,7 @@ class _Composer extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
           decoration: _bareInput(
             context,
-            voice ? l10n.skydiveVoiceHintText : l10n.skydiveTaskHint,
+            l10n.skydiveTaskHint,
             const EdgeInsets.only(top: 6, bottom: 8),
           ),
         ),
@@ -614,8 +562,6 @@ class _Footnote extends ConsumerWidget {
         (s) => (
           active: s.sessionActive,
           signedIn: s.credentials != null,
-          voice: s.voiceEnabled,
-          live: s.activeVoiceEnabled && !s.micMuted,
           listening: s.callbackListening,
           notice: s.pendingSession == null ? null : s.authNotice,
         ),
@@ -624,10 +570,10 @@ class _Footnote extends ConsumerWidget {
     final l10n = context.l10n;
     final signsIn = !s.signedIn && !s.active;
     final text = s.active
-        ? (s.live ? l10n.skydiveVoiceSharing : l10n.skydiveSharing)
+        ? l10n.skydiveSharing
         : signsIn
         ? (s.listening ? l10n.skydiveLoginWaiting : s.notice ?? l10n.skydiveLoginHint)
-        : (s.voice ? l10n.skydiveVoiceSubtitle : l10n.skydiveSubtitle);
+        : l10n.skydiveSubtitle;
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary);
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),

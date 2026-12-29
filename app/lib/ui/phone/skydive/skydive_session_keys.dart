@@ -16,12 +16,11 @@ enum _MainAction { signIn, signingIn, start, stop, stopping }
 /// The one key that matters: it signs in, starts and stops from the same spot, one shape
 /// changing colour, width and word.
 class _MainKey extends StatefulWidget {
-  const _MainKey({super.key, required this.action, required this.onTap, this.voice = false, this.ready = true});
+  const _MainKey({super.key, required this.action, required this.onTap, this.ready = true});
 
   final _MainAction action;
 
   final VoidCallback onTap;
-  final bool voice;
 
   /// Whether there is something to start; the key is quiet until then.
   final bool ready;
@@ -77,7 +76,7 @@ class _MainKeyState extends State<_MainKey> {
     final glyph = switch (action) {
       _MainAction.signIn => null,
       _MainAction.signingIn => QuietArc(size: 15, color: ink),
-      _MainAction.start => Icon(widget.voice ? AppIcons.voice : AppIcons.play, size: 17, color: ink),
+      _MainAction.start => Icon(AppIcons.play, size: 17, color: ink),
       _ => Icon(AppIcons.stopGenerating, size: 16, color: ink),
     };
     return Pressable(
@@ -121,7 +120,7 @@ class _MainKeyState extends State<_MainKey> {
                   ],
                 ),
                 child: Row(
-                  key: ValueKey((label, widget.voice)),
+                  key: ValueKey(label),
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (glyph != null) ...[glyph, const SizedBox(width: 6)],

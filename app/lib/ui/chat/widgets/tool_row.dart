@@ -14,7 +14,6 @@ import '../../common/fluid_bits.dart';
 import '../../common/smooth_size.dart';
 import '../../common/text_shimmer.dart';
 import '../../common/tool_glyph.dart';
-import '../../fx/orbs/thinking_orb.dart';
 import '../../plugins/view/plugin_view.dart' show DshUiParsed, PluginToolCard;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -26,7 +25,6 @@ import '../tool_view.dart';
 import '../turn_summary.dart';
 import 'approval_card.dart';
 import 'change_card.dart' show DiffCounts;
-import 'peer_message.dart' show peerMark;
 import 'question_reply_card.dart';
 import 'stream_motion.dart';
 import 'stream_row.dart';
@@ -159,7 +157,6 @@ class _ToolRowState extends State<ToolRow> {
     final phone = v.phoneResult;
     final heading = (
       name: v.name,
-      peer: v.peer,
       verb: v.verb,
       summary: blocked ? l10n.chatToolNeedsApproval : title ?? v.summary,
       code: v.summaryIsCode && !blocked && title == null,
@@ -169,7 +166,6 @@ class _ToolRowState extends State<ToolRow> {
       trail: (
         kind: kind,
         status: v.item.status,
-        orb: kind == 'spinner' && !AppMotion.fluid(context) ? _orbFor(toolKindOf(v.item)) : null,
         phone: phone == null ? null : (word: phone.word, fault: phone.isFault),
         counts: kind == ToolStatus.succeeded.name ? v.diffCounts : null,
       ),
@@ -231,14 +227,12 @@ class _ToolRowState extends State<ToolRow> {
 typedef _TrailData = ({
   String kind,
   ToolStatus status,
-  OrbState? orb,
   ({String word, bool fault})? phone,
   ({int added, int removed})? counts,
 });
 
 typedef _Heading = ({
   String name,
-  String? peer,
   String verb,
   String summary,
   bool code,
@@ -256,7 +250,7 @@ class _ToolHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dsh = DshColors.of(context);
-    final (:name, :peer, :verb, :summary, :code, :blocked, :expanded, :opens, :trail) = heading;
+    final (:name, :verb, :summary, :code, :blocked, :expanded, :opens, :trail) = heading;
     final failed = trail.status == ToolStatus.failed && !blocked && (trail.phone?.fault ?? true);
     final summaryColor = failed ? dsh.danger : dsh.textTertiary;
     final summaryStyle = code
@@ -273,8 +267,6 @@ class _ToolHeader extends StatelessWidget {
           children: [
             if (blocked)
               const _LockGlyph()
-            else if (peer != null)
-              peerMark(peer, size: StreamRow.lead)
             else
               ToolGlyph(name: name, size: StreamRow.lead),
             const SizedBox(width: StreamRow.gap),
@@ -402,17 +394,6 @@ String _trailKind(ToolView view, bool autoAllowing) => switch (view.item.status)
   final status => status.name,
 };
 
-/// 运行中的工具演哪段光球:跑命令是解题,改文件是写作,读和搜是检索,子任务是干活,
-/// 待办是规划,其余(多是 MCP)是连接服务。
-OrbState _orbFor(ToolKind kind) => switch (kind) {
-  ToolKind.command => OrbState.solving,
-  ToolKind.edit => OrbState.composing,
-  ToolKind.read || ToolKind.search || ToolKind.web => OrbState.searching,
-  ToolKind.agent => OrbState.working,
-  ToolKind.todo => OrbState.weaving,
-  ToolKind.other => OrbState.connecting,
-};
-
 /// 行尾状态:运行中小光球 / 失败 ✕ / 已拒绝 / 已取消 / diff 统计。成功默认安静。
 class _StatusTrail extends StatelessWidget {
   const _StatusTrail({super.key, required this.trail});
@@ -431,8 +412,7 @@ class _StatusTrail extends StatelessWidget {
     switch (trail.status) {
       case ToolStatus.streaming || ToolStatus.running:
       case ToolStatus.awaitingApproval when trail.kind == 'spinner':
-        // 点阵小光球(Libraries.dev 思考光球),按工具在做的事选一段。
-        return ThinkingOrb(state: trail.orb!, size: OrbSize.px20, displaySize: 18);
+        return QuietArc(key: const ValueKey('spinner'), color: dsh.textTertiary);
       case ToolStatus.awaitingApproval:
         return Text(l10n.commonWaitingApproval, style: label?.copyWith(color: dsh.warning));
       case ToolStatus.failed:

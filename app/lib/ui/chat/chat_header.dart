@@ -14,10 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
 import '../../state/agents_state.dart' show headerAgentsProvider;
-import '../../state/header_schedule_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../agents/header_agents.dart';
-import '../hive/hive_key.dart';
 import '../common/fluid_bits.dart';
 import '../common/progressive_blur.dart';
 import '../common/smooth_size.dart';
@@ -28,7 +26,6 @@ import '../shell/adaptive/detail_panel_keys.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../plugins/native/native_header_actions.dart';
-import 'header_schedule.dart';
 import 'model_sheet.dart' show ModelChip;
 
 /// 顶栏状态行的内容:状态点 + 一句人话。颜色从不单独表达状态。
@@ -67,7 +64,6 @@ class ChatHeader extends ConsumerStatefulWidget {
     this.back,
     this.onTitleTap,
     this.onNewChat,
-    this.onCall,
     this.scrolledUnder,
     this.dshSession = true,
     this.sessionId,
@@ -95,7 +91,6 @@ class ChatHeader extends ConsumerStatefulWidget {
   final VoidCallback? onNewChat;
 
   /// 「语音通话」 with this conversation; the key sits before 新对话's.
-  final VoidCallback? onCall;
 
   /// Whether content has scrolled under the bar, 0..1. Drives the top fade:
   /// at rest the page is one clean surface, the fade only appears once there is
@@ -167,10 +162,6 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
     final titleStyle = baseTitleStyle == null ? null : themeStyle.headerTitleTextStyle(baseTitleStyle);
     final statusStyle = theme.textTheme.labelSmall?.copyWith(fontSize: 11, height: 1.25);
     final titleFloor = _titleFloor(context, statusStyle);
-    // The schedule clock widens the pill by this much over its plain right
-    // padding, while the bar can afford it (see [_HeaderRow]).
-    final scheduled = widget.dshSession && ref.watch(headerSchedulesProvider.select((s) => s.shown));
-    final clockExtra = scheduled ? HeaderScheduleCap.extraFor(pillHeight) : 0.0;
     // Wide windows: next to the rail (it has its own ≡) the key goes, and ≡
     // says what it does there (fold or unfold the list).
     final chrome = AdaptiveChrome.maybeOf(context);
@@ -243,7 +234,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
               height: barHeight,
               child: _HeaderRow(
                 titleFloor: titleFloor,
-                clockExtra: clockExtra,
+                clockExtra: 0.0,
                 children: [
                   // A subagent conversation shows 「‹ 上级对话」 here.
                   HeaderLeadSlot(
@@ -343,9 +334,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                               ),
                               // Not a DSH session: no clock, only the pill's
                               // own right padding, as the cap draws with none.
-                              end: widget.dshSession
-                                  ? HeaderScheduleCap(pillHeight: pillHeight)
-                                  : const SizedBox(width: HeaderScheduleCap.padding),
+                              end: const SizedBox(width: _pillPadding),
                             ),
                           ),
                         ),
@@ -367,36 +356,11 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // 蜂巢, always here once there is one: the way back to everybody from any conversation.
-                      HeaderHiveKey(style: headerButtonStyle, gap: HeaderTrailingSlot.gap),
                       NativeHeaderActions(
                         sessionId: widget.sessionId ?? (widget.dshSession ? ref.watch(currentSessionProvider) : null),
                         backend: widget.backend,
                         style: headerButtonStyle,
                         gap: HeaderTrailingSlot.gap,
-                      ),
-                      SmoothSize(
-                        duration: AppMotion.of(context, AppMotion.quick),
-                        child: widget.onCall == null
-                            ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.only(left: HeaderTrailingSlot.gap),
-                                child: SizedBox.square(
-                                  key: const ValueKey('chat-call'),
-                                  dimension: 44,
-                                  child: GlassSurface(
-                                    tier: GlassTier.chrome,
-                                    style: headerButtonStyle,
-                                    circle: true,
-                                    grouped: true,
-                                    onTap: widget.onCall,
-                                    child: Tooltip(
-                                      message: l10n.speechCallTile,
-                                      child: Center(child: Icon(AppIcons.call, size: 21, color: colors.onSurface)),
-                                    ),
-                                  ),
-                                ),
-                              ),
                       ),
                       SmoothSize(
                         duration: AppMotion.of(context, AppMotion.quick),
@@ -433,9 +397,8 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
     );
   }
 
-  /// The pill's text inset, both sides ([HeaderScheduleCap.padding] on the
-  /// right, where the clock goes).
-  static const _pillPadding = HeaderScheduleCap.padding;
+  /// The pill's text inset on both sides.
+  static const _pillPadding = 16.0;
   static const _dot = 6.0;
   static const _dotGap = 5.0;
 

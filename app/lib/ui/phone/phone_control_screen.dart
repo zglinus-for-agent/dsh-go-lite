@@ -40,7 +40,6 @@ import 'a11y_restore_sheet.dart';
 import 'always_allow_page.dart';
 import 'app_rules_page.dart';
 import 'dnd_mode_page.dart';
-import 'ios_pet_pip_section.dart';
 import 'ios_phone_link_section.dart';
 import 'phone_disclosure_sheet.dart';
 import 'phone_operator_model_picker.dart';
@@ -719,9 +718,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
           const PhoneLinkSection(),
           PageFootnote(l10n.iosPhoneLinkIntro),
           const SizedBox(height: 24),
-          const IosPetPipSection(),
-          PageFootnote(l10n.iosPetPipHint),
-          const SizedBox(height: 24),
           ListPageCard(children: [returnRow]),
           const SizedBox(height: 24),
           const PhoneLinkExtrasSection(),
@@ -1226,23 +1222,22 @@ class _SkydiveEntryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (creds, enabled, active, voiceEnabled, activeVoice) = ref.watch(
+    final (creds, enabled, active) = ref.watch(
       skydiveStateProvider.select(
-        (s) => (s.credentials, s.useAsExperimentalChannel, s.sessionActive, s.voiceEnabled, s.activeVoiceEnabled),
+        (s) => (s.credentials, s.useAsExperimentalChannel, s.sessionActive),
       ),
     );
-    final showVoiceIcon = active ? activeVoice : voiceEnabled;
     final subtitle = active
-        ? (activeVoice ? '实时语音控屏运行中 · 点击控制' : '实时会话运行中 · 点击查看与控制')
+        ? '实时会话运行中 · 点击查看与控制'
         : enabled && creds != null
-        ? '${voiceEnabled ? '实时语音已就绪' : '已启用实验渠道'} · ${creds.email ?? creds.planLabel}'
+        ? '已启用实验渠道 · ${creds.email ?? creds.planLabel}'
         : creds != null
         ? '已登录（${creds.planLabel}）· 点击进入实验室'
         : '未登录 ChatGPT · 点击进入实验室';
     final (chipTone, chipLabel) = active
         ? (StatusTone.ok, '运行中')
         : enabled && creds != null
-        ? (StatusTone.ok, voiceEnabled ? '语音已开' : '已启用')
+        ? (StatusTone.ok, '已启用')
         : creds != null
         ? (StatusTone.idle, creds.planLabel)
         : (StatusTone.idle, '实验性');
@@ -1250,7 +1245,7 @@ class _SkydiveEntryCard extends ConsumerWidget {
       children: [
         ListPageRow(
           key: const ValueKey('phone-skydive-entry'),
-          icon: showVoiceIcon ? AppIcons.voice : AppIcons.running,
+          icon: AppIcons.running,
           title: 'Skydive 实时视觉渠道',
           subtitle: subtitle,
           trailing: StatusChip(tone: chipTone, label: chipLabel),

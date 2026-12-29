@@ -21,15 +21,10 @@ import '../../desktop/platform.dart';
 import '../../desktop/ui/file_drop_overlay.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../remote/computer/computer_link.dart' show ComputerLink;
-import '../../remote/computer/unified_computer_link.dart' show UnifiedComputerLink;
 import '../../notify/chat_alerts.dart' show AlertKind, approvalText, questionText;
 import '../../runtime/local_footprint.dart' show RuntimeMissing;
 import '../../runtime/runtime_bridge.dart' show RuntimePhase;
 import '../../runtime/runtime_state.dart' show localRuntimeProvider;
-import '../../speech/read_aloud.dart';
-import '../remote/agents_page.dart' show AgentsPage;
-import '../speech/voice_call_page.dart';
 import '../../state/agents_state.dart' show subagentParentProvider;
 import '../../state/attachments.dart';
 import '../../state/balance_state.dart';
@@ -45,7 +40,6 @@ import '../../state/draft_store.dart';
 import '../../state/drawer_view_state.dart';
 import '../../state/engine_control.dart';
 import '../../state/engine_settings_state.dart' show engineSettingsProvider;
-import '../../state/exec_host_state.dart' show execHostStateProvider;
 import '../../state/features_state.dart' show agentPresetsProvider, jobsProvider, permissionStateProvider;
 import '../../state/fork_prompt_receipt.dart';
 import '../../state/hosts_state.dart' show HostKind, HostRef, activeHostProvider, hostLabel, hostsProvider;
@@ -60,11 +54,8 @@ import '../../state/safe_mode_state.dart';
 import '../../state/session_modes.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
-import '../../state/slim_mode_state.dart';
 import '../../state/usage_state.dart';
-import '../../state/voice_state.dart';
 import '../../state/workspaces_state.dart' show selectedWorkspaceProvider, workspaceTitle;
-import '../../usage/usage_stats.dart';
 import '../common/brief_notice.dart';
 import '../common/expandable_toolbar.dart';
 import '../common/fluid_bits.dart';
@@ -72,10 +63,7 @@ import '../common/ui_trace.dart';
 import '../common/smooth_size.dart';
 import '../common/status_dot.dart';
 import '../features/all_features_page.dart';
-import '../features/session_export_page.dart';
 import '../onboarding/local_install.dart';
-import '../pets/pet_perch.dart';
-import '../pets/pet_stage.dart';
 import '../plugins/native/composer_strip.dart' show ComposerStripSlot;
 import '../../plugins/native/native_state.dart'
     show
@@ -92,10 +80,8 @@ import '../plugins/native/native_empty_starters.dart';
 import '../plugins/native/native_taps.dart'
     show NativeAttachmentComposerHost, NativeBackendComposerHost, NativeComposerScope, runNativeAction;
 import '../plugins/seats/plugin_overlay_layer.dart';
-import '../remote/host_status.dart';
 import '../safe_mode/engine_failure_card.dart';
 import '../safe_mode/safe_mode_banner.dart';
-import '../session/exec_host_sheet.dart' show execHostLabel;
 import '../session/session_detail_page.dart';
 import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaInstallSheet, showMediaUnavailableSheet;
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
@@ -129,8 +115,6 @@ import 'run_info.dart';
 import 'slash_palette.dart';
 import 'trajectory_sheet.dart';
 import 'usage_sheet.dart';
-import 'voice/chat_voice.dart';
-import 'voice/voice_controller.dart';
 import 'widgets/activity_strip.dart';
 import 'widgets/attachments.dart';
 import 'widgets/notice_row.dart';
@@ -255,13 +239,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     },
   );
 
-  /// Dictation into [_input]. Made in [initState], not on first use: a
-  /// read-only conversation never builds the composer, and [dispose] must not
-  /// create it from an unmounted ref.
-  late final VoiceInputController _voice;
-
-  /// Where [_voice] says it is on, for what waits for a quiet moment.
-  late final VoiceInputActiveController _voiceFlag;
   final _focus = FocusNode();
 
   // Keep this slash draft closed until it leaves slash input or starts again at "/".
@@ -272,7 +249,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   bool _fullscreenDraft = false;
 
   void _setDraftEditor(bool open) {
-    if (open && _voice.active) return;
     setState(() {
       _sendToolbar = null;
       _fullscreenDraft = open;
@@ -410,8 +386,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _input.restoreDraft(draft?.text ?? '');
   }
 
-  void _reportVoice() => _voiceFlag.set(_voice.active);
-
   void _switchDraft(String? sessionId) {
     final key = sessionId ?? 'new';
     if (key == _draftKey) return;
@@ -421,7 +395,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _creating = null;
     _syncWait = null;
     _composerToastWait?.cancel();
-    if (_voice.active) unawaited(_voice.cancel());
     _mentions.dismiss();
     _dismissedSlashText = null;
     _sendToolbar = null;
@@ -442,9 +415,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _scheduleInteraction();
     ref.listenManual(currentSessionProvider, (_, _) => _scheduleInteraction());
-    _voice = chatVoiceInput(ref, _input, () => mounted);
-    _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
-    _voice.addListener(_reportVoice);
     _draftKey = ref.read(currentSessionProvider) ?? 'new';
     _draftStore = ref.read(draftStoreProvider.notifier);
     // Start reading what earlier sessions still owe before the first send.
@@ -453,8 +423,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _showDraft(ref.read(draftStoreProvider).drafts[_draftKey]);
     _input.addListener(_saveDraft);
     ref.listenManual(currentSessionProvider, (previous, next) {
-      // Another conversation: nothing of this one is read aloud any more.
-      ref.read(readAloudProvider.notifier).stop();
       _switchDraft(next);
       if (next != null && next != previous) {
         emitNativeSessionOpened(ref, sessionId: next, backend: 'dsh');
@@ -615,11 +583,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _slashDraft.dispose();
     _input.removeListener(_saveDraft);
     _mentions.dispose();
-    _voice.removeListener(_reportVoice);
-    _voice.dispose();
-    // The page is gone, and its dictation with it.
-    final flag = _voiceFlag;
-    scheduleMicrotask(() => flag.set(false));
     _input.dispose();
     _focus.dispose();
     _edges.dispose();
@@ -899,8 +862,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return;
     }
     setState(() => _drafts = const []);
-    // A new message: the reply being read aloud is old news.
-    ref.read(readAloudProvider.notifier).stop();
     _input.clear();
     // An already empty field does not notify, and the saved draft still holds the attachments.
     _saveDraft();
@@ -919,8 +880,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       ok = await chat.answer(request, [QuestionAnswer(request.questions.single.id, custom: sendText)]);
     } else {
       ok = await _sendVersionPrompt(chat, sessionId, sendText, client, attachments: drafts, mode: mode);
-      // A generation request, counted on top of its turn.
-      if (ok && generate != null && mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.gen);
     }
     // The send sound once it has really gone: not for a slash command, an @ pick, or a failed send.
     if (ok) Feel.cue(Cue.send);
@@ -1088,13 +1047,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           filesAllowed: canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider)),
         );
         setState(() => _drafts = merged.attachments);
-        _compose(merged.text, quoteChip: false, focus: !request.voice);
+        _compose(merged.text, quoteChip: false, focus: true);
         _saveDraft();
-        if (request.voice) {
-          _fullscreenDraft = false;
-          _focus.unfocus();
-          unawaited(_voice.start());
-        }
         if (merged.problem ?? request.note case final line?) {
           showComposerToast(context, line, composerHeight: _edges.veilHeight.value + ChatLayout.overlap);
         }
@@ -1139,21 +1093,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     unawaited(_send(mode: mode));
   }
 
-  /// 「接着说」: what is said goes into the draft at the caret; null without dictation.
-  VoidCallback? get _dictateMore => !_voice.available || _voice.active
-      ? null
-      : () {
-          _dismissSendToolbar();
-          Feel.tick();
-          _focus.unfocus();
-          unawaited(_voice.start());
-        };
-
   /// Long-press on send: how this message should land while a turn runs, else 接着说.
   Future<void> _sendOptions() async {
     final sessionId = ref.read(currentSessionProvider);
     final running = sessionId != null && ref.read(chatProvider(sessionId)).running;
-    if (!running) return (_dictateMore ?? _send)();
+    if (!running) return _send();
     // The choice belongs to the draft and connection that opened this menu.
     // A surviving sheet or toolbar must not send a newly selected conversation or draft.
     final intent = _captureSendIntent(sessionId);
@@ -1161,7 +1105,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       setState(() => _sendToolbar = intent);
       return;
     }
-    final mode = await showSendModeSheet(context, onDictate: _dictateMore);
+    final mode = await showSendModeSheet(context);
     if (mode == null || !_matchesSendIntent(intent)) {
       return;
     }
@@ -1262,12 +1206,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         sessionId: sessionId,
         contextUse: (fraction: usage?.contextFraction, used: usage?.contextTokens, window: usage?.contextWindow),
         generate: ref.read(mediaPluginProvider) != MediaPluginState.absent,
-        call: !isDesktop,
       );
-      if (choice is CallChoice) {
-        if (ownsDraft() && mounted) await _startCall(ownsDraft);
-        return;
-      }
       if (choice is ContextChoice) {
         if (sessionId != null && ownsDraft()) _openUsage(sessionId, ref.read(chatProvider(sessionId)).model);
         return;
@@ -1692,14 +1631,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AllFeaturesPage()));
           case 'terminal':
             await openTerminal(context, ref, sessionId: ref.read(currentSessionProvider));
-          case 'export':
-            final sessionId = ref.read(currentSessionProvider);
-            if (sessionId == null) {
-              _toast(appL10n.chatOpenChatFirst);
-              return;
-            }
-            await Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => SessionExportPage(sessionId: sessionId)));
         }
       case SlashCommandKind.skill:
         _pick(command);
@@ -1745,51 +1676,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     showUsageSheet(context, sessionId: sessionId, model: model, speed: speedFigure(tracesTokensPerSecond(turns)));
   }
 
-  /// The header's 语音通话 key: a call with the conversation on screen.
-  void _callFromHeader() {
-    Feel.tick();
-    final scope = _draftScope;
-    unawaited(_startCall(() => mounted && identical(_draftScope, scope)));
-  }
-
-  /// 「语音通话」 with this conversation (a new chat gets its conversation
-  /// with the first thing said); [ownsDraft]: still the conversation it was asked from.
-  Future<void> _startCall(bool Function() ownsDraft) async {
-    final host = ref.read(activeHostProvider);
-    // Dictation gives the microphone back first (what it heard so far goes, as on a draft switch).
-    await _voice.cancel();
-    if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
-    final sessionId = ref.read(currentSessionProvider);
-    final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
-    final title = listed != null && listed.trim().isNotEmpty ? chatTitleShown(listed.trim()) : appL10n.commonNewChat;
-    // The call stays with the conversation it began in, whatever is opened meanwhile.
-    var pinned = sessionId;
-    unawaited(
-      openChatCall(
-        context,
-        title: title,
-        session: () async {
-          // Another host now: its conversation of the same id is not this call's.
-          if (!mounted || ref.read(activeHostProvider) != host) return null;
-          final id = pinned;
-          if (id == null) {
-            // Begun on the new-chat screen: another conversation opened since is not this call's.
-            if (ref.read(currentSessionProvider) != null) return null;
-            String? created;
-            final made = await _ensureSession(isCurrent: () => mounted, onCreated: (id) => created = id);
-            // Made but its picks failed to apply: still this call's, the next line retries them.
-            pinned = made ?? created;
-            return made;
-          }
-          // Picks it still owes (a failed apply on the new-chat screen) are settled before it is spoken to.
-          final owed = ref.read(owedSetupsProvider.notifier).of(host, id);
-          if (owed != null && !await _applyOwedSetup(host, id, owed, () => mounted)) return null;
-          return id;
-        },
-      ),
-    );
-  }
-
   /// The stop key; what waits in the inbox goes right away (see
   /// [ChatController.cancel]).
   Future<void> _stop() async {
@@ -1803,14 +1689,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   /// The engine could not be reached: try again.
-  void _reconnect() {
-    final host = ref.read(activeHostProvider);
-    if (host.kind == HostKind.local) {
-      ref.invalidate(localConnectionProvider);
-    } else {
-      ref.read(remoteConnectionProvider(host).notifier).retry();
-    }
-  }
+  void _reconnect() => ref.invalidate(localConnectionProvider);
 
   void _onSuggestion(ChatSuggestion suggestion) {
     _input.value = TextEditingValue(
@@ -1867,40 +1746,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     };
   }
 
-  /// What a host without DSH offers: start/install on a computer, open external agents on SSH,
-  /// or show an explanatory message on agents-only DSH Remote hosts.
-  ChatIdleAction _noDshAction(HostRef host) {
-    final l10n = context.l10n;
-    final link = ref.read(hostLinkProvider(host));
-    final ComputerLink? computerLink = switch (link) {
-      ComputerLink() => link,
-      UnifiedComputerLink() => link.activeComputerLink,
-      _ => null,
-    };
-    if (computerLink != null) {
-      final install = !computerLink.dshInstalled;
-      return ChatIdleAction(
-        message: install ? l10n.computerNoDshTitle : l10n.computerDshIdleTitle,
-        label: install ? l10n.computerInstallDsh : l10n.computerStartDsh,
-        onTap: () async {
-          final messenger = ScaffoldMessenger.maybeOf(context);
-          try {
-            await computerLink.useDsh(install: install);
-          } catch (e) {
-            messenger?.showSnackBar(SnackBar(content: Text(l10n.computerDshFailed('$e'))));
-          }
-        },
-      );
-    }
-    if (host.kind == HostKind.ssh) {
-      return ChatIdleAction(
-        message: l10n.remoteAgentsOnlyConnected,
-        label: l10n.agentBackendGroup,
-        onTap: () => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AgentsPage()))),
-      );
-    }
-    return ChatIdleAction(message: l10n.computerNoDshTitle);
-  }
+  /// What a host without DSH offers: the phone's engine is the only one.
+  ChatIdleAction _noDshAction() => ChatIdleAction(message: context.l10n.computerNoDshTitle);
 
   @override
   Widget build(BuildContext context) {
@@ -2066,18 +1913,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     };
     final approval = chat?.approval;
     final question = chat?.question;
-    final remoteStatus = local ? null : watchHostStatus(ref, host, showRelayPath: true);
-    // The link and the conversation recover separately, even on the same client.
-    final linkReady = remoteStatus?.tone == StatusTone.ok;
     // The live region reads out what is waiting, or how the turn ended.
     final spoken = approval != null
         ? approvalText(approval)
         : question != null
         ? questionText(question)
         : _spoken;
-    final sessionStatus = connected && (local || linkReady)
+    final sessionStatus = connected
         ? _sessionStatus(
-            remote: !local,
+            remote: false,
             streamLost: chat?.streamLost ?? false,
             syncing: chat?.syncing ?? false,
             connection: chat?.connection,
@@ -2091,13 +1935,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             spoken: spoken,
           )
         : null;
-    final status = switch (remoteStatus) {
-      final remote? => HeaderStatus(
-        remote.tone,
-        remote.label,
-        spoken: linkReady && sessionStatus == null ? spoken : null,
-      ),
-      null when sessionStatus != null => sessionStatus,
+    final status = switch (sessionStatus) {
+      final session? => session,
       null when conn != null => HeaderStatus(StatusTone.ok, conn.label, spoken: spoken),
       _ => _localOfflineStatus(
         starting: starting,
@@ -2130,18 +1969,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final liveJobs = sessionId == null
         ? 0
         : ref.watch(jobsProvider(sessionId).select((jobs) => jobs.value?.where((job) => job.live).length ?? 0));
-    // Commands running on another computer: that computer and its folder
-    // take the folder's place, since the folder is the one over there. Only
-    // the phone's engine runs on the phone's saved computers, so the header
-    // asks only then; elsewhere the side panel row shows it.
-    final canRunElsewhere = local && ref.watch(hostsProvider.select((hosts) => hosts.ssh.isNotEmpty));
-    final execHost = sessionId == null || !canRunElsewhere ? null : ref.watch(execHostStateProvider(sessionId)).value;
     final headerDetails = [
       if (!local) hostLabel(host.kind, ref.watch(hostNameProvider(host))),
       if (liveJobs > 0) l10n.chatHeaderJobs(liveJobs),
-      if (execHost != null && execHost.selection != null)
-        execHostLabel(l10n, execHost, phone: local)
-      else if (narrow && !isChild)
+      if (narrow && !isChild)
         ?folderLabel(
           ref.watch(
             sessionsProvider.select(
@@ -2211,15 +2042,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         Scaffold(
           backgroundColor: Colors.transparent,
           resizeToAvoidBottomInset: true,
-          // The pet stands over the page on the capsules above the
-          // composer (they report themselves with PetPerch).
           body: NativeComposerScope(
             host: _nativeHost,
             ref: ref,
-            child: PetStage(
-              sessionId: sessionId,
-              aside: typing,
-              child: ChatChrome(
+            child: ChatChrome(
                 edges: _edges,
                 veiled: sessionId != null && !idleBlank,
                 aside: typing,
@@ -2246,11 +2072,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                           sessionId: sessionId,
                                         )
                                       : const [],
-                                  tips: defaultTips(hidden: ref.watch(slimModeProvider.select((s) => s.hidden))),
+                                  tips: defaultTips(),
                                   connecting: connAsync.isLoading,
                                   starting: starting,
                                   tidying: tidying,
-                                  idle: idle ?? (conn != null && !conn.hasDsh ? _noDshAction(host) : null),
+                                  idle: idle ?? (conn != null && !conn.hasDsh ? _noDshAction() : null),
                                   onReconnect: connAsync.hasError && !connAsync.isLoading && !failureCard
                                       ? _reconnect
                                       : null,
@@ -2340,7 +2166,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           Feel.tick();
                           ref.read(currentSessionProvider.notifier).select(null);
                         },
-                  onCall: isChild || isDesktop ? null : _callFromHeader,
                   // The title pill opens the whole session's details (on a
                   // wide window it folds and unfolds the panel beside us).
                   onTitleTap: sessionId == null ? null : () => SessionDetailPage.open(context, sessionId, toggle: true),
@@ -2402,11 +2227,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   },
                 ),
                 composer: [
-                  // Banners are capsules too: the pet stands on
-                  // the topmost one (an empty slot is 0 high).
-                  PetPerch(
-                    kind: PerchKind.banner,
-                    child: SmoothSize(
+                  SmoothSize(
                       duration: AppMotion.of(context, AppMotion.standard),
                       curve: AppMotion.std,
                       alignment: Alignment.bottomCenter,
@@ -2457,35 +2278,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               ),
                             ),
                     ),
-                  ),
-                  PetPerch(
-                    kind: PerchKind.banner,
-                    child: SmoothSize(
-                      duration: AppMotion.of(context, AppMotion.standard),
-                      curve: AppMotion.std,
-                      alignment: Alignment.bottomCenter,
-                      child: connected ? const _BalanceBannerSlot() : const SizedBox(width: double.infinity),
-                    ),
+                  SmoothSize(
+                    duration: AppMotion.of(context, AppMotion.standard),
+                    curve: AppMotion.std,
+                    alignment: Alignment.bottomCenter,
+                    child: connected ? const _BalanceBannerSlot() : const SizedBox(width: double.infinity),
                   ),
                   // Safe mode / trial banner; draws nothing otherwise.
-                  const PetPerch(
-                    kind: PerchKind.banner,
-                    child: SafeModeBanner(padding: EdgeInsets.only(bottom: 8)),
-                  ),
-                  const PetPerch(
-                    kind: PerchKind.banner,
-                    child: RootMaintenanceBanner(padding: EdgeInsets.only(bottom: 8)),
-                  ),
-                  PetPerch(
-                    kind: PerchKind.banner,
-                    child: SmoothSize(
-                      duration: AppMotion.of(context, AppMotion.standard),
-                      curve: AppMotion.std,
-                      alignment: Alignment.bottomCenter,
-                      child: connected && sessionId != null
-                          ? UnknownResultsBanner(sessionId: sessionId, padding: const EdgeInsets.only(bottom: 8))
-                          : const SizedBox(width: double.infinity),
-                    ),
+                  const SafeModeBanner(padding: EdgeInsets.only(bottom: 8)),
+                  const RootMaintenanceBanner(padding: EdgeInsets.only(bottom: 8)),
+                  SmoothSize(
+                    duration: AppMotion.of(context, AppMotion.standard),
+                    curve: AppMotion.std,
+                    alignment: Alignment.bottomCenter,
+                    child: connected && sessionId != null
+                        ? UnknownResultsBanner(sessionId: sessionId, padding: const EdgeInsets.only(bottom: 8))
+                        : const SizedBox(width: double.infinity),
                   ),
                   SmoothSize(
                     duration: AppMotion.of(context, AppMotion.standard),
@@ -2502,10 +2310,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                     child: switch (pillsInCapsules ? null : composerPills) {
                       final pill? => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: PetPerch(kind: PerchKind.banner, child: pill),
-                        ),
+                        child: Align(alignment: Alignment.centerLeft, child: pill),
                       ),
                       null => const SizedBox(width: double.infinity),
                     },
@@ -2591,13 +2396,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   if (readOnly)
                     const ReadOnlyBar()
                   else
-                    PetCover(
-                      active:
-                          _sendToolbar != null &&
-                          connected &&
-                          (chat?.running ?? false) &&
-                          AppMotion.dynamicToolbar(context),
-                      child: ExpandableToolbar(
+                    ExpandableToolbar(
                         expanded:
                             _sendToolbar != null &&
                             connected &&
@@ -2609,7 +2408,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         decoratePanel: false,
                         deferEscapeToFocus: _focus,
                         onDismiss: _dismissSendToolbar,
-                        panel: SendModeToolbar(onPick: _pickSendToolbarMode, onDictate: _dictateMore),
+                        panel: SendModeToolbar(onPick: _pickSendToolbarMode),
                         bar: Composer(
                           // Same-host reconnects must not detach an active hold or its editor.
                           key: ValueKey((host, sessionId)),
@@ -2653,7 +2452,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               : l10n.mediaHintImage,
                           onSend: _send,
                           onSendOptions: chat?.controlReady ?? true ? _sendOptions : null,
-                          voice: _voice,
                           onKeyEvent: _composerKey,
                           onContentInserted: connected ? _pasteContent : null,
                           onDesktopPaste: isDesktop && connected ? _pasteDesktop : null,
@@ -2697,10 +2495,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           ),
                         ),
                       ),
-                    ),
                 ],
               ),
-            ),
           ),
         ),
       ),

@@ -23,6 +23,7 @@ import '../../../state/hosts_state.dart';
 import '../../../state/preset_editor_state.dart';
 import '../../../state/read_list_identity.dart';
 import '../../common/discard_guard.dart';
+import '../../engine_settings/field_sheets.dart' show showChoiceSheet;
 import '../../common/smooth_size.dart';
 import '../../providers/provider_widgets.dart';
 import '../../settings/settings_widgets.dart';
@@ -31,7 +32,6 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../feature_format.dart';
 import '../feature_widgets.dart';
-import '../schedule_editor/schedule_pickers.dart';
 import 'preset_composition.dart';
 
 enum PresetEditMode { create, duplicate, edit }
@@ -141,17 +141,19 @@ class _PresetEditorPageState extends ConsumerState<PresetEditorPage> {
   }
 
   Future<void> _pickBase(List<AgentPresetInfo> presets) async {
-    final picked = await showChoiceSheet<String>(
+    String? picked;
+    await showChoiceSheet(
       context,
       title: context.l10n.featuresPresetBasedOn,
       selected: _base,
-      choices: [
+      options: [
         for (final p in presets)
-          if (p.broken == null) Choice(p.id, agentPresetName(p), subtitle: agentPresetDescription(p)),
+          if (p.broken == null) (p.id, agentPresetName(p)),
       ],
+      onSelect: (value) => picked = value as String,
     );
     if (picked == null || picked == _base || !mounted) return;
-    setState(() => _base = picked);
+    setState(() => _base = picked!);
   }
 
   Future<void> _save(List<AgentPresetInfo> presets) async {

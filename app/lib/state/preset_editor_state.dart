@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'connection_state.dart';
 import 'features_state.dart';
-import 'schedule_editor_state.dart';
 import 'sessions_state.dart';
 
 /// The removable bundle that declares preset [id] (null for built-ins and
@@ -36,7 +35,7 @@ Future<String> startCreator(WidgetRef ref, String request, {required bool Functi
   if (!isCurrent()) throw const DshClosedException('preset creation owner changed');
   await conn.client.selectAgentPreset(id, 'cordis');
   if (!isCurrent()) throw const DshClosedException('preset creation owner changed');
-  await conn.client.prompt(id, request, timeZone: ref.read(deviceTimeZoneProvider).value);
+  await conn.client.prompt(id, request);
   return id;
 }
 

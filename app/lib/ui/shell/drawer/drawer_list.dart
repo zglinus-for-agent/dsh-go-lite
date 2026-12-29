@@ -1,7 +1,7 @@
 // The drawer's conversation list once it has loaded:
-// DS Bot's row, 置顶, the folders (opening and closing in place), then the
-// rest by day; or, under a status filter, just the matches. Loading, error
-// and empty-host states stay with the drawer (sessions_drawer.dart).
+// 置顶, the folders (opening and closing in place), then the rest by day; or,
+// under a status filter, just the matches. Loading, error and empty-host
+// states stay with the drawer (sessions_drawer.dart).
 
 import 'package:dsh_client/dsh_client.dart' show SessionSummary;
 import 'package:flutter/material.dart';
@@ -29,7 +29,6 @@ class DrawerConversationList extends ConsumerWidget {
     required this.onOpen,
     required this.onLongPress,
     this.onNewChat,
-    this.leading,
     this.now,
     this.readOnly = false,
   });
@@ -42,9 +41,6 @@ class DrawerConversationList extends ConsumerWidget {
 
   /// A conversation's actions.
   final void Function(SessionSummary session) onLongPress;
-
-  /// Above everything when nothing is filtered or chosen (DS Bot's row).
-  final Widget? leading;
 
   /// Clock override for the day groups (tests).
   final DateTime? now;
@@ -114,11 +110,6 @@ class DrawerConversationList extends ConsumerWidget {
       }
     }
 
-    final showLeading = leading != null && filter == DrawerFilter.all && !selecting;
-    if (showLeading) {
-      const key = ValueKey('leading');
-      add(key, (_) => KeyedSubtree(key: key, child: leading!));
-    }
     var foldersLabelled = false;
     for (final block in blocks) {
       switch (block) {
@@ -171,8 +162,8 @@ class DrawerConversationList extends ConsumerWidget {
           addSessions(items);
       }
     }
-    // Preserve keyed row/folder state when pinning, sorting or hiding the
-    // leading row changes indices. A new filter still starts at the top.
+    // Preserve keyed row/folder state when pinning or sorting changes indices.
+    // A new filter still starts at the top.
     final indices = {for (var i = 0; i < rows.length; i++) rows[i].key: i};
     return FluidFadeIn(
       key: ValueKey(filter),

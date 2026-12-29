@@ -136,14 +136,6 @@ class _SkydiveLabPageState extends ConsumerState<SkydiveLabPage> {
     if (mode != null) await _ctrl.setCaptureMode(mode);
   }
 
-  Future<void> _toggleVoice(bool on) async {
-    final permission = await _ctrl.setVoiceEnabled(on);
-    // A blocked microphone gets a line on the card, with the way to fix it.
-    if (mounted && on && permission == VoicePermission.denied) {
-      showBriefNotice(context, context.l10n.skydiveMicDenied);
-    }
-  }
-
   Future<void> _pickFirstApp() async {
     final selected = await showAppSheet<MapEntry<String, String>>(
       context,
@@ -155,16 +147,11 @@ class _SkydiveLabPageState extends ConsumerState<SkydiveLabPage> {
 
   Future<void> _start() async {
     final s = ref.read(skydiveStateProvider);
-    if (_task.text.trim().isEmpty && !s.voiceEnabled) return _taskFocus.requestFocus();
+    if (_task.text.trim().isEmpty) return _taskFocus.requestFocus();
     _taskFocus.unfocus();
     if (s.captureMode == SkydiveCaptureMode.backgroundVirtual && _firstApp == null) {
       await _pickFirstApp();
       if (!mounted || _firstApp == null) return;
-    }
-    // Default voice is a preference, not permission to record when the page opens.
-    if (s.voiceEnabled && !s.nativeStatus.micPermissionGranted) {
-      await _toggleVoice(true);
-      if (!mounted || !ref.read(skydiveStateProvider).voiceEnabled) return;
     }
     _followUp.clear();
     await _ctrl.startSession(
@@ -227,7 +214,6 @@ class _SkydiveLabPageState extends ConsumerState<SkydiveLabPage> {
         onPickMode: _pickMode,
         firstApp: _firstApp?.value,
         onPickFirstApp: _pickFirstApp,
-        onVoice: _toggleVoice,
         onStart: _start,
         onStop: _stop,
       ),

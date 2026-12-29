@@ -6,11 +6,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/app_info.dart';
-import '../../state/star_prompt.dart' show starLinkOpenerProvider;
 import '../common/fade_in.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
@@ -20,13 +19,13 @@ import 'onboarding_scaffold.dart';
 /// Full-screen official-channels and anti-tampering notice shown once on fresh
 /// installs (right after the welcome screen) and once to existing users on
 /// their first launch after upgrading.
-class OfficialChannelsPage extends ConsumerWidget {
+class OfficialChannelsPage extends StatelessWidget {
   const OfficialChannelsPage({super.key, required this.onContinue});
 
   final VoidCallback onContinue;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = DshColors.of(context);
     return OnboardingScaffold(
@@ -52,7 +51,6 @@ class OfficialChannelsPage extends ConsumerWidget {
             children: [
               _channelTile(
                 context,
-                ref,
                 key: 'official-channel-github',
                 title: l10n.shellOfficialGithubRepo,
                 subtitle: AppInfo.officialRepoHost,
@@ -60,7 +58,6 @@ class OfficialChannelsPage extends ConsumerWidget {
               ),
               _channelTile(
                 context,
-                ref,
                 key: 'official-channel-website',
                 title: l10n.shellOfficialWebsite,
                 subtitle: AppInfo.officialWebsiteHost,
@@ -78,7 +75,6 @@ class OfficialChannelsPage extends ConsumerWidget {
             children: [
               _channelTile(
                 context,
-                ref,
                 key: 'official-channel-bilibili',
                 title: l10n.hubAboutBilibili,
                 subtitle: AppInfo.authorBilibiliName,
@@ -86,7 +82,6 @@ class OfficialChannelsPage extends ConsumerWidget {
               ),
               _channelTile(
                 context,
-                ref,
                 key: 'official-channel-x',
                 title: l10n.hubAboutX,
                 subtitle: AppInfo.authorXHandle,
@@ -94,7 +89,6 @@ class OfficialChannelsPage extends ConsumerWidget {
               ),
               _channelTile(
                 context,
-                ref,
                 key: 'official-channel-author-github',
                 title: l10n.hubAboutGithub,
                 subtitle: '@${AppInfo.author}',
@@ -118,8 +112,7 @@ class OfficialChannelsPage extends ConsumerWidget {
   }
 
   Widget _channelTile(
-    BuildContext context,
-    WidgetRef ref, {
+    BuildContext context, {
     required String key,
     required String title,
     required String subtitle,
@@ -131,15 +124,15 @@ class OfficialChannelsPage extends ConsumerWidget {
       title: title,
       subtitle: subtitle,
       trailing: Icon(AppIcons.openExternal, size: 18, color: DshColors.of(context).textTertiary),
-      onTap: () => unawaited(_openChannel(context, ref, Uri.parse(url))),
+      onTap: () => unawaited(_openChannel(context, Uri.parse(url))),
     ),
   );
 
-  Future<void> _openChannel(BuildContext context, WidgetRef ref, Uri url) async {
+  Future<void> _openChannel(BuildContext context, Uri url) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
-      if (await ref.read(starLinkOpenerProvider)(url)) return;
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
     } catch (_) {
       // Fall back to copying the URL when no browser can open it.
     }

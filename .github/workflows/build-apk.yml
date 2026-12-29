@@ -1,0 +1,120 @@
+name: Build Lite APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+  GRADLE_OPTS: -Xmx2560m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
+
+jobs:
+  apk:
+    name: Build release APK (arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter 3.47.7
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install build host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gpgv xz-utils unzip
+          npm install -g pnpm@11.28.5
+          yes | flutter doctor --android-licenses || true
+
+      - name: Restore runtime download cache
+        uses: actions/cache@v4
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-downloads-
+
+      - name: Read version
+        id: version
+        run: |
+          name=$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' app/pubspec.yaml)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Materialize release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?missing ANDROID_KEYSTORE_BASE64}"
+          : "${STORE_PASSWORD:?missing ANDROID_KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?missing ANDROID_KEY_ALIAS}"
+          : "${KEY_PASSWORD:?missing ANDROID_KEY_PASSWORD}"
+          store="$RUNNER_TEMP/release.jks"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$store"
+          cat > app/android/key.properties <<EOF
+          storeFile=$store
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          umask 022
+
+      - name: Build the arm64 runtime
+        run: bash runtime/build-runtime.sh arm64-v8a
+
+      - name: Build the release APK
+        run: bash tooling/build-apk.sh -f arm64 --no-companion --no-star --build-name "${{ steps.version.outputs.name }}"
+
+      - name: Collect APK and checksum
+        id: assets
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          out=app/build/app/outputs/flutter-apk
+          apk="$out/app-arm64-release.apk"
+          [ -f "$apk" ]
+          name="dsh-go-lite-$VERSION_NAME-arm64.apk"
+          mv "$apk" "$out/$name"
+          (cd "$out" && sha256sum "$name" > SHA256SUMS && cat SHA256SUMS)
+          echo "dir=$out" >> "$GITHUB_OUTPUT"
+          echo "apk=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" app/android/key.properties
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-go-lite-${{ steps.version.outputs.name }}-arm64
+          path: |
+            ${{ steps.assets.outputs.dir }}/${{ steps.assets.outputs.apk }}
+            ${{ steps.assets.outputs.dir }}/SHA256SUMS
+          retention-days: 30

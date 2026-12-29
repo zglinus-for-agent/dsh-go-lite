@@ -5,23 +5,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:dsh_client/dsh_client.dart' show CotTranslationLimits;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
-import '../../../state/cot_translation_state.dart';
 import '../../../state/sessions_state.dart';
 import '../../common/edge_fade.dart';
 import '../../common/expand_reveal.dart';
-import '../../common/pressable.dart';
 import '../../common/smooth_size.dart';
 import '../../common/text_shimmer.dart';
 import '../../common/think_glyph.dart';
-import '../../engine_settings/engine_settings_page.dart' show openSettingsPage;
-import '../../fx/orbs/thinking_orb.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../render/markdown_body.dart';
@@ -103,9 +98,6 @@ class _ThinkingPillState extends State<ThinkingPill> {
   /// 去的过程里得先留着,不能啪地消失留下一块空白。
   Widget? _body;
 
-  /// 译文与"看译文还是原文":收起再展开也还在。
-  final _translation = _TranslationHolder();
-
   /// 第一帧窗口先关着,下一帧打开,[ExpandReveal] 才有得展开。
   late bool _windowHeld = widget.growIn;
 
@@ -123,12 +115,6 @@ class _ThinkingPillState extends State<ThinkingPill> {
     super.didUpdateWidget(oldWidget);
     // 一轮结束:过程收进摘要,亲手展开的全文也不留在外面。
     if (oldWidget.streaming && !widget.streaming) _expanded = false;
-  }
-
-  @override
-  void dispose() {
-    _translation.dispose();
-    super.dispose();
   }
 
   Widget _buildHeader(BuildContext context, String preview) {
@@ -152,9 +138,7 @@ class _ThinkingPillState extends State<ThinkingPill> {
             child: Center(
               // 思考中是一颗慢慢变形的点阵小光球(Libraries.dev 思考光球),想完换回静止的图形
               // (和标签一样直接换,不叠着淡入淡出)。
-              child: active
-                  ? ThinkingOrb(state: OrbState.breathing, size: OrbSize.px20, displaySize: 18, ink: OrbInk.tint(brand))
-                  : ThinkGlyph(size: 15, color: brand),
+              child: ThinkGlyph(size: 15, color: brand),
             ),
           ),
         ),
@@ -207,17 +191,10 @@ class _ThinkingPillState extends State<ThinkingPill> {
       // 展开后,点正文本身和点头部一样收起。只在展开态挂这层手势:实时窗口
       // 还要能长按选字/随列表滚动,不该多一个点击目标。
       void collapse() => setState(() => _expanded = false);
-      return _hasProviderScope(context)
-          ? _TranslatableReasoning(
-              text: widget.reasoning.trim(),
-              active: active,
-              holder: _translation,
-              onBodyTap: collapse,
-            )
-          : _CollapsibleReasoningBody(
-              onCollapse: collapse,
-              child: MarkdownBody(text: widget.reasoning.trim(), streaming: active, secondary: true, selectable: false),
-            );
+      return _CollapsibleReasoningBody(
+        onCollapse: collapse,
+        child: MarkdownBody(text: widget.reasoning.trim(), streaming: active, secondary: true, selectable: false),
+      );
     }
 
     // 实时窗口和展开的全文共用同一个槽:同一时刻只画一块内容。两块各自
@@ -609,220 +586,3 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
 /// 连着几个空行压成一个。
 final _blankRun = RegExp(r'\n[ \t]*(\n[ \t]*)+');
 
-/// Golden and geometry tests pump the pill without a ProviderScope; there is
-/// no engine to ask then, so the plain text shows.
-bool _hasProviderScope(BuildContext context) {
-  try {
-    ProviderScope.containerOf(context, listen: false);
-    return true;
-  } on StateError {
-    return false;
-  }
-}
-
-/// 一段思考的翻译状态,挂在 [_ThinkingPillState] 上(展开区收起时子树会被
-/// 拿掉,译文不能跟着丢)。
-class _TranslationHolder {
-  ReasoningTranslation? controller;
-
-  /// [controller] 开始翻译时的界面语言;界面语言一变,旧译文就不再沿用。
-  String? language;
-
-  /// 正在看译文(false = 用户切回了原文)。
-  bool showTranslation = false;
-
-  void reset() {
-    controller?.dispose();
-    controller = null;
-    showTranslation = false;
-  }
-
-  void dispose() => controller?.dispose();
-}
-
-/// 展开后的全文 + 翻译工具条。插件没开、当前模型的思考本来就是中文、或者
-/// 没连上引擎时,只有全文。
-class _TranslatableReasoning extends ConsumerStatefulWidget {
-  const _TranslatableReasoning({
-    required this.text,
-    required this.active,
-    required this.holder,
-    required this.onBodyTap,
-  });
-
-  final String text;
-  final bool active;
-  final _TranslationHolder holder;
-
-  /// 点正文收起(等价于点头部);工具栏上的按钮不受这层手势影响。
-  final VoidCallback onBodyTap;
-
-  @override
-  ConsumerState<_TranslatableReasoning> createState() => _TranslatableReasoningState();
-}
-
-class _TranslatableReasoningState extends ConsumerState<_TranslatableReasoning> {
-  ReasoningTranslation? _listening;
-
-  @override
-  void initState() {
-    super.initState();
-    final controller = widget.holder.controller;
-    if (controller != null && widget.holder.language == reasoningUiLanguage) {
-      controller.update(widget.text, running: widget.active);
-    }
-    _listen(controller);
-  }
-
-  @override
-  void didUpdateWidget(_TranslatableReasoning old) {
-    super.didUpdateWidget(old);
-    _listen(widget.holder.controller);
-    if (old.text != widget.text || old.active != widget.active) {
-      widget.holder.controller?.update(widget.text, running: widget.active);
-    }
-  }
-
-  @override
-  void dispose() {
-    _listening?.removeListener(_changed);
-    super.dispose();
-  }
-
-  void _listen(ReasoningTranslation? controller) {
-    if (identical(controller, _listening)) return;
-    _listening?.removeListener(_changed);
-    _listening = controller?..addListener(_changed);
-  }
-
-  void _changed() {
-    if (mounted) setState(() {});
-  }
-
-  void _start(CotTranslationLimits limits, ReasoningTranslator translator) {
-    final holder = widget.holder;
-    final sessionId = ref.read(currentSessionProvider);
-    holder.language = reasoningUiLanguage;
-    final controller = holder.controller ??= ReasoningTranslation(
-      maxTextChars: limits.maxTextChars,
-      translate: (text) => translator(text, limits: limits, sessionId: sessionId),
-    );
-    _listen(controller);
-    setState(() => holder.showTranslation = true);
-    controller.update(widget.text, running: widget.active);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final holder = widget.holder;
-    if (holder.controller != null && holder.language != reasoningUiLanguage) holder.reset();
-    final controller = holder.controller;
-    final availability = ref.watch(cotTranslationProvider);
-    final limits = availability.value;
-    final translator = ref.watch(reasoningTranslatorProvider);
-    final offered =
-        limits != null &&
-        translator != null &&
-        reasoningNeedsTranslation(widget.text, limits.targetFor(reasoningUiLanguage));
-    final failed = controller?.failed ?? availability.hasError;
-    final showing = holder.showTranslation && controller != null && !failed;
-    final body = _CollapsibleReasoningBody(
-      onCollapse: widget.onBodyTap,
-      child: MarkdownBody(
-        text: showing ? controller.text.trim() : widget.text,
-        streaming: widget.active,
-        secondary: true,
-        // 选择区由 _CollapsibleReasoningBody 套在收起手势的外面,单击才收得起来。
-        selectable: false,
-      ),
-    );
-    if (controller == null && !offered && !failed) return body;
-
-    final tools = <Widget>[
-      if (failed) ...[
-        Text(
-          l10n.chatTranslationUnavailable,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(color: DshColors.of(context).textTertiary),
-        ),
-        const SizedBox(width: 8),
-        _TranslateChip(
-          icon: AppIcons.retry,
-          label: l10n.commonRetry,
-          onTap: controller?.retry ?? () => ref.invalidate(cotTranslationProvider),
-        ),
-      ] else if (controller == null)
-        _TranslateChip(icon: AppIcons.translate, label: l10n.chatTranslate, onTap: () => _start(limits!, translator!))
-      else
-        _TranslateChip(
-          icon: AppIcons.translate,
-          label: showing ? l10n.chatViewOriginal : l10n.chatViewTranslation,
-          onTap: () => setState(() => holder.showTranslation = !holder.showTranslation),
-        ),
-      if (controller != null && controller.pending && !failed) ...[
-        const SizedBox(width: 10),
-        Semantics(
-          label: l10n.chatTranslating,
-          child: SizedBox.square(
-            dimension: 12,
-            child: CircularProgressIndicator(strokeWidth: 1.6, color: DshColors.of(context).textTertiary),
-          ),
-        ),
-      ],
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Row(mainAxisSize: MainAxisSize.min, children: tools),
-        ),
-        body,
-      ],
-    );
-  }
-}
-
-/// 工具条上的小胶囊:左右等距 10,图标 14、字 12.5。
-class _TranslateChip extends StatelessWidget {
-  const _TranslateChip({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  /// Held down: 翻译设置 (target language, translation service).
-  void _settings(BuildContext context) => unawaited(openSettingsPage(context, 'cot-translation'));
-
-  static const height = 26.0;
-  static const padding = 10.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final fg = theme.colorScheme.onSurfaceVariant;
-    return Pressable(
-      onTap: onTap,
-      onLongPress: () => _settings(context),
-      semanticLabel: label,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: height),
-        padding: const EdgeInsets.symmetric(horizontal: padding),
-        decoration: ShapeDecoration(
-          color: dark ? Colors.white.withValues(alpha: 0.08) : theme.colorScheme.onSurface.withValues(alpha: 0.06),
-          shape: const StadiumBorder(),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: fg),
-            const SizedBox(width: 4),
-            Text(label, style: theme.textTheme.labelMedium?.copyWith(fontSize: 12.5, height: 1.2, color: fg)),
-          ],
-        ),
-      ),
-    );
-  }
-}

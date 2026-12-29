@@ -6,19 +6,16 @@ import 'connect_page.dart';
 import 'official_channels_page.dart';
 import 'onboarding_scaffold.dart';
 import 'runtime_setup_page.dart';
-import 'slim_step.dart';
 import 'welcome_page.dart';
 
-/// First-run pages. [apiKey] is the "connect DeepSeek" step: account sign-in
-/// first, API key as the alternative.
+/// First-run pages. [apiKey] is the "connect DeepSeek" step: API key.
 ///
-/// On this phone, first run sets up while the runtime unpacks: [runtime] asks
-/// where DSH runs, [slim] (精简模式: what to put away), [appearance], [access]
-/// (what DSH Go should do, and the permissions for it) and [apiKey] follow while
-/// it unpacks, and [finishing] waits for whatever is left of it. A remote host
-/// picked there goes [runtime] → [slim] → home. Upgrades, resets and a phone
+/// On this phone, first run sets up while the runtime unpacks: [runtime]
+/// installs the local runtime, [appearance], [access] (what DSH Go should do,
+/// and the permissions for it) and [apiKey] follow while it unpacks, and
+/// [finishing] waits for whatever is left of it. Upgrades, resets and a phone
 /// that only needs a key go [runtime] (the unpack itself) → [apiKey].
-enum OnboardingStep { welcome, officialChannels, runtime, slim, appearance, access, apiKey, finishing }
+enum OnboardingStep { welcome, officialChannels, runtime, appearance, access, apiKey, finishing }
 
 /// Moves between the first-run pages. The step itself is owned by the root
 /// gate, which also decides where a returning user resumes.
@@ -36,10 +33,7 @@ class OnboardingFlow extends StatefulWidget {
     required this.onRuntimeDone,
     required this.onKeyDone,
     this.chooseRuntime = false,
-    this.onRemote,
     this.onLocal,
-    this.onTavern,
-    this.onSlimDone,
     this.onAppearanceDone,
     this.onAccessDone,
     this.onFinished,
@@ -52,22 +46,13 @@ class OnboardingFlow extends StatefulWidget {
   final VoidCallback onRuntimeDone;
   final VoidCallback onKeyDone;
 
-  /// The runtime step asks first: this phone or a remote host
-  /// ([RuntimeSetupPage.choose]); false installs (resume, upgrade, reset).
+  /// The runtime step asks first: install this phone's runtime. false
+  /// installs right away (resume, upgrade, reset).
   final bool chooseRuntime;
-
-  /// Picked 「远程主机」 (or gave up on a failed install for one).
-  final VoidCallback? onRemote;
 
   /// Picked 「本机」: the caller starts the unpack and moves on to
   /// [OnboardingStep.appearance]. Null: the runtime page installs itself.
   final VoidCallback? onLocal;
-
-  /// Picked 和角色聊天: 酒馆, with nothing installed and no key asked for yet.
-  final VoidCallback? onTavern;
-
-  /// Past 要精简一点吗 (完整, or 精简 and what to put away).
-  final VoidCallback? onSlimDone;
 
   final VoidCallback? onAppearanceDone;
 
@@ -102,30 +87,22 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       OnboardingStep.runtime => RuntimeSetupPage(
         onDone: widget.onRuntimeDone,
         choose: widget.chooseRuntime,
-        onRemote: widget.onRemote,
         onLocal: widget.onLocal,
-        onTavern: widget.onTavern,
       ),
-      OnboardingStep.slim => SlimStepPage(onDone: widget.onSlimDone ?? () {}),
       OnboardingStep.appearance => AppearanceStepPage(onDone: widget.onAppearanceDone ?? () {}),
       OnboardingStep.access => AccessStepPage(onDone: widget.onAccessDone ?? () {}),
       OnboardingStep.apiKey => ConnectPage(onDone: widget.onKeyDone),
       OnboardingStep.finishing => RuntimeSetupPage(
         onDone: widget.onFinished ?? widget.onRuntimeDone,
         waiting: true,
-        onRemote: widget.onRemote,
       ),
     };
-    // The step bar counts first run's questions: where DSH runs, what to put
-    // away, the look, what DSH Go should do, then the connection. A remote
-    // host has only the first two.
+    // The step bar counts first run's questions: the runtime, the look, what
+    // DSH Go should do, then the connection.
     final steps = !widget.chooseRuntime && !widget.beside
         ? const <OnboardingStep>[]
-        : step == OnboardingStep.slim && !widget.beside
-        ? const [OnboardingStep.runtime, OnboardingStep.slim]
         : const [
             OnboardingStep.runtime,
-            OnboardingStep.slim,
             OnboardingStep.appearance,
             OnboardingStep.access,
             OnboardingStep.apiKey,
@@ -141,7 +118,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                 steps: steps.length,
                 since: _since,
                 runtime: widget.beside && step != OnboardingStep.runtime,
-                onRemote: widget.onRemote,
                 child: page,
               ),
       ),

@@ -67,11 +67,6 @@ final class GenerateChoice extends PlusChoice {
   const GenerateChoice();
 }
 
-/// 「语音通话」: a call with this conversation (speech/call/).
-final class CallChoice extends PlusChoice {
-  const CallChoice();
-}
-
 /// 「上下文」: what fills this conversation's context.
 final class ContextChoice extends PlusChoice {
   const ContextChoice();
@@ -108,7 +103,6 @@ Future<PlusChoice?> showPlusPanel(
   BuildContext context, {
   bool files = true,
   bool generate = false,
-  bool call = false,
   String? sessionId,
   ContextUse contextUse = (fraction: null, used: null, window: null),
   bool dsh = true,
@@ -124,7 +118,6 @@ Future<PlusChoice?> showPlusPanel(
           root: (_) => _PlusRoot(
             files: files,
             generate: generate,
-            call: call,
             sessionId: sessionId,
             contextUse: contextUse,
             dsh: dsh,
@@ -154,7 +147,6 @@ class _PlusRoot extends ConsumerWidget {
   const _PlusRoot({
     required this.files,
     required this.generate,
-    required this.call,
     required this.sessionId,
     required this.contextUse,
     this.dsh = true,
@@ -163,7 +155,6 @@ class _PlusRoot extends ConsumerWidget {
 
   final bool files;
   final bool generate;
-  final bool call;
   final String? sessionId;
   final ContextUse contextUse;
   final bool dsh;
@@ -179,7 +170,6 @@ class _PlusRoot extends ConsumerWidget {
       if (!isDesktop) (AttachChoice(AttachSource.camera), AppIcons.camera, l10n.chatTakePhoto, 2),
       if (files) (AttachChoice(AttachSource.files), AppIcons.files, l10n.chatFile, 4),
       if (generate) (const GenerateChoice(), AppIcons.generateMedia, l10n.mediaGenerateTile, 6),
-      if (call) (const CallChoice(), AppIcons.call, l10n.speechCallTile, 1),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,

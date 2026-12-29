@@ -40,7 +40,6 @@ import '../../common/app_dialog.dart';
 import '../../features/feature_catalog.dart';
 import '../../files/files_page.dart' show WorkspaceFilesPage;
 import '../../root/root_settings_sheet.dart';
-import '../../session/agent_conversation_panel.dart' show AgentConversationPanel, openAgentDetail;
 import '../../session/session_artifacts.dart' show SessionArtifactsPage;
 import '../../session/session_detail_page.dart' show SessionDetailPage, SessionTab;
 import '../../settings/index/settings_pages.dart' show SettingsIndex, settingsPageForLink;
@@ -1194,15 +1193,6 @@ SessionTab? _sessionTabForParam(Object? raw) => switch (raw) {
   _ => null,
 };
 
-String? _agentPaneForParam(Object? raw) => switch (raw) {
-  'overview' => AgentConversationPanel.info,
-  'progress' => AgentConversationPanel.progress,
-  'files' => AgentConversationPanel.changes,
-  'subagents' => AgentConversationPanel.subagents,
-  'plugins' => AgentConversationPanel.plugins,
-  _ => null,
-};
-
 /// An app page by its ui.json / 全部功能 id, `new-chat`, `settings`, or `session`,
 /// optionally carrying validated v1.5 [params].
 Future<void> openNativePage(
@@ -1248,7 +1238,7 @@ Future<void> openNativePage(
       return;
     case 'session-detail':
       if (isExternal) {
-        openAgentDetail(context, pane: _agentPaneForParam(params['tab']));
+        _toast(context, context.l10n.plugslotsNeedsChat);
         return;
       }
       if (effectiveSession == null || effectiveSession.isEmpty) {

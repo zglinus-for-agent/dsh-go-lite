@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The four places the sidebar leads to, in the order of Ctrl+1…4.
-enum DesktopSection { chat, hive, devices, agents }
+/// Where the sidebar leads to (Ctrl+1).
+enum DesktopSection { chat }
 
 @immutable
 class DesktopLayout {

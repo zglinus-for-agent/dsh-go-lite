@@ -14,14 +14,13 @@ import '../../state/read_list_cache.dart';
 import '../../state/read_list_identity.dart';
 import '../../state/settings_state.dart';
 import '../../state/subscriptions_state.dart';
-import '../account/account_page.dart';
 import '../common/app_dialog.dart';
 import '../common/list_page_row.dart';
 import '../common/read_list_status.dart';
 import '../common/status_chip.dart';
 import '../features/feature_kit.dart';
 import '../features/feature_widgets.dart';
-import '../onboarding/api_key_page.dart' show maskApiKey;
+import '../onboarding/api_key_page.dart' show ApiKeyPage, maskApiKey;
 import '../settings/index/spots.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -200,7 +199,7 @@ class _OfficialAccounts extends ConsumerWidget {
         subtitle: subtitle,
         trailing: ProviderDot(tone),
         chevron: true,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountPage())),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ApiKeyPage(onboarding: false))),
       );
     }
     return Padding(

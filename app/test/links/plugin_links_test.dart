@@ -7,7 +7,7 @@ import 'dart:io';
 
 import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/links/plugin_links.dart';
-import 'package:dsh_app/share_code/share_net.dart';
+import 'package:dsh_app/state/plugins/share_net.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/ui/plugins/plugin_detail_sheet.dart';
 import 'package:dsh_app/ui/plugins/market_tab.dart';
@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
 import '../plugins/support/fake_plugin_host.dart';
-import '../share_code/support/fake_engine.dart' show FakeShareNet;
+import '../support/share_fakes.dart' show FakeShareNet;
 import '../share_code/support/sheet_support.dart' show RecordingShareOut;
 
 void main() {

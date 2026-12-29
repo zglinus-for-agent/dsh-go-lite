@@ -28,25 +28,10 @@ class _SessionMessagesState extends ConsumerState<_SessionMessages> {
 
   @override
   Widget build(BuildContext context) {
-    final (messages, listening) = ref.watch(
-      // Started by voice with nothing typed: the floor is theirs.
-      skydiveStateProvider.select(
-        (s) => (s.messages, s.messages.isEmpty && s.activeVoiceEnabled && s.phase == 'streaming'),
-      ),
-    );
+    final messages = ref.watch(skydiveStateProvider.select((s) => s.messages));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Reveal(
-          value: listening ? context.l10n.skydiveListening : null,
-          builder: (context, text) => Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 14),
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: DshColors.of(context).textTertiary),
-            ),
-          ),
-        ),
         _Reveal(value: messages.isEmpty ? null : messages, builder: _said),
       ],
     );

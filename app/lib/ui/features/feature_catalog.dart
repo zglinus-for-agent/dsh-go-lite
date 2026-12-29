@@ -1,6 +1,6 @@
 // Every user-facing surface of the official DSH Web client and where it lives
-// in the app: a native page, the official page inside the app (DSH Web with a
-// deep link), or both.
+// in the app: a native page, or the official page inside the app (DSH Web with
+// a deep link). Lite build: only the kept surfaces.
 
 import 'dart:async';
 
@@ -8,39 +8,26 @@ import 'package:dsh_client/dsh_client.dart' show DshGoPanel, PluginBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../desktop/dsh_presence.dart' show dshPresenceProvider;
 import '../../l10n/l10n.dart';
 import '../../plugins/native/native_icons.dart';
 import '../../plugins/native/native_model.dart' show NativeCanvas;
 import '../../plugins/native/native_state.dart';
 import '../../plugins/seams/seams.dart';
-import '../../state/agent_backend_state.dart' show activeAgentBackendProvider;
-import '../../state/android_features.dart';
+import '../../state/android_features.dart' show androidSystemFeaturesProvider;
 import '../../state/connection_state.dart' show activeConnectionProvider;
-import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/plugins_state.dart';
-import '../../state/slim_mode_state.dart';
 import '../common/feature_tile.dart';
-import '../agents/team_page.dart';
-import '../hive/hive_front.dart';
-import '../hive/hive_page.dart';
-import '../bots/bots_page.dart';
-import '../community/community_page.dart';
 import '../cordis/cordis_page.dart';
 import '../files/files_page.dart';
-import '../forum/forum_home_page.dart';
 import '../phone/phone_control_screen.dart';
 import '../phone/system_actions_page.dart';
 import '../plugins/native/native_taps.dart' show openNativeCanvas;
-import '../plugins/plugin_detail_sheet.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_seat_page.dart';
 import '../plugins/seats/seat_links.dart';
 import '../providers/providers_page.dart';
-import '../remote/remote_screen.dart';
 import '../session/session_artifacts.dart';
 import '../session/session_detail_page.dart';
-import '../share_code/profile_share_sheet.dart';
 import '../shell/session_search_page.dart';
 import '../terminal/terminal_page.dart';
 import '../theme/app_icons.dart';
@@ -49,8 +36,6 @@ import '../workspace/workspaces_page.dart';
 import 'feature_widgets.dart' show openSessionInChat;
 import 'jobs_page.dart';
 import 'permission_page.dart';
-import 'schedules_page.dart';
-import 'session_export_page.dart';
 import 'skills_page.dart';
 
 /// Builds a native page; [sessionId] is the conversation open in the chat.
@@ -110,7 +95,7 @@ class FeatureItem {
   String titleIn(L10n l10n) => _localizedTitle?.call(l10n) ?? _title;
   final IconData icon;
 
-  /// The feature's own graphic ([FeatureTile]), for the nine headline features.
+  /// The feature's own graphic ([FeatureTile]), for the headline features.
   final FeatureKind? tile;
 
   /// The app's own page, when there is one.
@@ -128,7 +113,7 @@ class FeatureItem {
   /// The web page belongs to the open conversation: open it there first.
   final bool webInSession;
 
-  /// Needs a DSH host (hidden on pure-agents hosts or external agents without DSH).
+  /// Needs a DSH host.
   final bool requiresDsh;
 
   /// The app has its own page or flow for it.
@@ -162,37 +147,9 @@ class FeatureSection {
 
 String _session(String? id) => id ?? '';
 
-/// 社区, with the forum card at its top opening the forum's home.
-Widget communityPage() =>
-    Builder(builder: (context) => CommunityPage(onOpenForum: () => Navigator.of(context).push(ForumHomePage.route())));
-
-/// Back to the chat, where the composer does the rest (`@`, the mic).
+/// Back to the chat, where the composer does the rest (`@`).
 void _backToChat(BuildContext context, WidgetRef ref, String? _) =>
     Navigator.of(context).popUntil((route) => route.isFirst);
-
-/// The settings sheet of an official optional bundle, when the host has it.
-Future<void> _bundleSheet(BuildContext context, WidgetRef ref, String name) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  List<PluginBundle>? bundles;
-  try {
-    bundles = await ref.read(installedPluginsProvider.future).timeout(const Duration(seconds: 10));
-  } catch (_) {
-    bundles = null;
-  }
-  final bundle = bundles?.where((b) => b.name == name).firstOrNull;
-  if (!context.mounted) return;
-  if (bundle == null) {
-    final l10n = context.l10n;
-    messenger?.showSnackBar(
-      SnackBar(content: Text(bundles == null ? l10n.commonEngineUnreachable : l10n.catalogHostPluginMissing)),
-    );
-    return;
-  }
-  await showBundleSheet(context, bundle);
-}
-
-/// DSH's optional reasoning-translation bundle.
-const cotTranslationBundle = '@deepseek-ai/dsh-experimental-cot-translation-bundle';
 
 /// The last section: shortcuts to settings pages (the same pages, by the same
 /// names), followed by 全部设置.
@@ -241,15 +198,6 @@ final featureSections = <FeatureSection>[
       native: (id) => TerminalPage(sessionId: _session(id)),
     ),
     FeatureItem.localized(
-      id: 'export',
-      title: (l10n) => l10n.catalogExport,
-      summary: (l10n) => l10n.catalogExportSummary,
-      icon: AppIcons.exportLog,
-      needsSession: true,
-      requiresDsh: true,
-      native: (id) => SessionExportPage(sessionId: _session(id)),
-    ),
-    FeatureItem.localized(
       id: 'jobs',
       title: (l10n) => l10n.catalogJobs,
       summary: (l10n) => l10n.catalogJobsSummary,
@@ -294,17 +242,6 @@ final featureSections = <FeatureSection>[
       action: _backToChat,
     ),
   ]),
-  FeatureSection.localized((l10n) => l10n.catalogAutomationSection, [
-    FeatureItem.localized(
-      id: 'schedules',
-      title: (l10n) => l10n.catalogSchedules,
-      summary: (l10n) => l10n.catalogSchedulesSummary,
-      icon: AppIcons.automation,
-      tile: FeatureKind.automation,
-      requiresDsh: true,
-      native: (_) => const SchedulesPage(),
-    ),
-  ]),
   FeatureSection.localized((l10n) => l10n.catalogPlugins, [
     FeatureItem.localized(
       id: 'plugins',
@@ -322,71 +259,6 @@ final featureSections = <FeatureSection>[
       icon: AppIcons.cordis,
       requiresDsh: true,
       native: (id) => CordisPage(sessionId: id),
-    ),
-    FeatureItem.localized(
-      id: 'hive',
-      title: (l10n) => l10n.hiveTitle,
-      summary: (l10n) => l10n.hiveSubtitle,
-      icon: AppIcons.hive,
-      native: (_) => const HiveInFront(child: HivePage()),
-    ),
-    FeatureItem.localized(
-      id: 'agent-team',
-      title: (l10n) => l10n.catalogAgentTeam,
-      summary: (l10n) => l10n.catalogAgentTeamSummary,
-      icon: AppIcons.team,
-      requiresDsh: true,
-      native: (id) => TeamPage(sessionId: id),
-    ),
-    FeatureItem.localized(
-      id: 'cot-translation',
-      title: (l10n) => l10n.catalogCotTranslation,
-      summary: (l10n) => l10n.catalogCotTranslationSummary,
-      icon: AppIcons.translate,
-      requiresDsh: true,
-      action: (context, ref, _) => _bundleSheet(context, ref, cotTranslationBundle),
-    ),
-    FeatureItem.localized(
-      id: 'voice-input',
-      title: (l10n) => l10n.catalogVoiceInput,
-      summary: (l10n) => l10n.catalogVoiceInputSummary,
-      icon: AppIcons.voice,
-      action: _backToChat,
-      // l10n:keep DSH Web plugin title aliases used for deep-link matching
-      web: const DshWebTarget(pluginItem: ['语音输入', 'Voice input']),
-    ),
-  ]),
-  FeatureSection.localized((l10n) => l10n.catalogCommunitySharingSection, [
-    FeatureItem.localized(
-      id: 'forum',
-      title: (l10n) => l10n.catalogForum,
-      summary: (l10n) => l10n.catalogForumSummary,
-      icon: AppIcons.forum,
-      native: (_) => const ForumHomePage(),
-    ),
-    FeatureItem.localized(
-      id: 'community',
-      title: (l10n) => l10n.catalogCommunity,
-      summary: (l10n) => l10n.catalogCommunitySummary,
-      icon: AppIcons.community,
-      tile: FeatureKind.community,
-      native: (_) => communityPage(),
-    ),
-    FeatureItem.localized(
-      id: 'ds-bot',
-      title: (_) => 'DS Bot',
-      summary: (l10n) => l10n.catalogBotSummary,
-      icon: AppIcons.bot,
-      requiresDsh: true,
-      native: (_) => const BotsPage(),
-    ),
-    FeatureItem.localized(
-      id: 'share-profile',
-      title: (l10n) => l10n.catalogShareProfile,
-      summary: (l10n) => l10n.catalogShareProfileSummary,
-      icon: AppIcons.shareConfig,
-      requiresDsh: true,
-      action: (context, ref, _) => showShareProfileSheet(context),
     ),
   ]),
   FeatureSection.localized((l10n) => l10n.catalogToolsSection, [
@@ -412,17 +284,8 @@ final featureSections = <FeatureSection>[
       requiresDsh: true,
       native: (_) => const WorkspacesPage(),
     ),
-    FeatureItem.localized(
-      id: 'web',
-      title: (l10n) => l10n.commonWeb,
-      summary: (l10n) => l10n.catalogWebSummary,
-      icon: AppIcons.webApp,
-      requiresDsh: true,
-      web: const DshWebTarget(),
-    ),
   ]),
-  // The same pages as in 设置 (one home, one name), for people who look
-  // here first; 全部设置 follows them (AllFeaturesPage).
+  // The same pages as in 设置, for people who look here first.
   FeatureSection.localized((l10n) => l10n.commonSettings, [
     FeatureItem.localized(
       id: 'models',
@@ -449,18 +312,10 @@ final featureSections = <FeatureSection>[
       tile: FeatureKind.phone,
       native: (_) => const PhoneControlScreen(),
     ),
-    FeatureItem.localized(
-      id: 'remote',
-      title: (l10n) => l10n.commonRemoteHost,
-      summary: (l10n) => l10n.catalogRemoteSummary,
-      icon: AppIcons.remoteHosts,
-      native: (_) => const RemoteScreen(),
-    ),
   ], id: settingsFeatureSection),
 ];
 
-/// [featureSections] with HarmonyOS's own page where 手机操控 isn't there
-/// (androidSystemFeaturesProvider).
+/// [featureSections] with HarmonyOS's own page where 手机操控 isn't there.
 final _sectionsWithoutAndroid = <FeatureSection>[
   for (final section in featureSections)
     section.items.any((item) => item.id == 'phone')
@@ -489,39 +344,10 @@ final _sectionsWithoutAndroid = <FeatureSection>[
 /// The section the host's plugin panels join.
 String get pluginFeatureSection => appL10n.catalogPlugins;
 
-/// What 精简模式's 社区 takes out of 全部功能.
-const _communityItems = {'forum', 'community'};
-
-/// [sections] without the forum and the groups.
-List<FeatureSection> _withoutCommunity(List<FeatureSection> sections) => [
-  for (final section in sections)
-    if (section.items.any((item) => _communityItems.contains(item.id)))
-      FeatureSection.localized(
-        section.titleIn,
-        [
-          for (final item in section.items)
-            if (!_communityItems.contains(item.id)) item,
-        ],
-        note: section.note,
-        id: section.id,
-      )
-    else
-      section,
-];
-
 /// Whether DSH-only entries in 全部功能 should be shown and probed.
-///
-/// False on hosts without DSH (`hasDsh == false`) or while an external agent is
-/// active without a live DSH connection (`hasDsh != true`). Offline DSH mode
-/// (`hasDsh == null && externalAgent == false`) stays true.
 final dshFeaturesAvailableProvider = Provider.autoDispose<bool>((ref) {
-  final externalAgent = ref.watch(activeAgentBackendProvider) != null;
-  final host = ref.watch(activeHostProvider);
-  if (host.isThisComputer && externalAgent && !ref.exists(activeConnectionProvider)) {
-    return ref.watch(dshPresenceProvider).value?.running == true;
-  }
   final hasDsh = ref.watch(activeConnectionProvider.select((c) => c.value?.hasDsh));
-  return !(hasDsh == false || (externalAgent && hasDsh != true));
+  return hasDsh != false;
 });
 
 /// [sections] without DSH-only items (dropping any section left empty).
@@ -540,12 +366,9 @@ List<FeatureSection> _withoutDsh(List<FeatureSection> sections) => [
 ];
 
 /// 全部功能's sections, with an entry per plugin panel the host has (`main`)
-/// at the end of 插件, and without 社区 when 精简模式 put it away. Exactly
-/// [featureSections] without either (on Android).
+/// at the end of 插件.
 final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref) {
-  final base = ref.watch(androidSystemFeaturesProvider) ? featureSections : _sectionsWithoutAndroid;
-  final community = ref.watch(slimModeProvider.select((s) => s.shows(SlimFeature.community)));
-  final sections = community ? base : _withoutCommunity(base);
+  final sections = ref.watch(androidSystemFeaturesProvider) ? featureSections : _sectionsWithoutAndroid;
   if (!ref.watch(dshFeaturesAvailableProvider)) return _withoutDsh(sections);
   final plan = ref.watch(seatPlanProvider(const SeatRequest(slot: Slots.main, placement: SeatPlacement.page)));
   final items = plan.visible;
@@ -562,7 +385,6 @@ final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref)
         item,
         bundles: bundles,
         inventory: inventory,
-        // A native panel's plugin may have declared a title of its own.
         owner: item.mode == SeatMode.native ? ref.watch(nativePluginTitleProvider(item.occupant.package)) : null,
       ),
     for (final canvas in canvases)
@@ -582,13 +404,10 @@ final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref)
 });
 
 /// One plugin panel as an entry: its native or island page, or DSH Web (the
-/// card then says 「网页版」) when neither can come up. [owner] is the
-/// plugin's name for people (its declared title); a package name is never
-/// shown: then the card just says 「插件面板」.
+/// card then says 「网页版」) when neither can come up.
 FeatureItem pluginPanelFeature(SeatItem item, {List<PluginBundle>? bundles, SeatInventory? inventory, String? owner}) {
   final o = item.occupant;
   final bundle = seatBundleOf(bundles, o.package);
-  // The panel's name is on its sidebar entry; `main` itself has none.
   final title = seatEntryTitle(o, inventory: inventory, bundle: bundle);
   final by = owner ?? bundle?.title() ?? o.package;
   final named = by.trim().isNotEmpty && by != o.package && by != title;

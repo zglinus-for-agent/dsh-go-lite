@@ -18,7 +18,6 @@ import '../../state/agents_state.dart' show selectSubagent, subagentLineageProvi
 import '../../state/chat_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/features_state.dart';
-import '../../state/header_schedule_state.dart';
 import '../../state/models_state.dart';
 import '../../state/session_detail_state.dart';
 import '../../state/session_modes.dart';
@@ -26,8 +25,6 @@ import '../../state/session_search.dart' show folderLabel;
 import '../../state/sessions_state.dart';
 import '../../state/usage_state.dart';
 import '../agents/agent_widgets.dart';
-import '../chat/header_schedule.dart' show showHeaderSchedules;
-import '../chat/header_schedule_format.dart' show scheduleStamp;
 import '../chat/model_sheet.dart';
 import '../chat/new_chat_options.dart' show presetIcon;
 import '../chat/run_info.dart' show formatClock, speedFigure, tracesTokensPerSecond;
@@ -47,8 +44,6 @@ import '../shell/adaptive/adaptive_layout.dart' show DetailPresentation;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../workspace/text_prompt.dart';
-import 'exec_host_sheet.dart';
-import 'pull_request_panel.dart';
 import 'session_detail_page.dart';
 
 /// How many rows a card lists before 「还有 N 个」.
@@ -617,8 +612,6 @@ class _Basics extends ConsumerWidget {
     final localVersion = ref.watch(localRuntimeProvider.select((r) => r.status.dshVersion));
     final version = (connection?.isLocal ?? true) ? localVersion : connection?.client.carrier.hostVersion;
     final workspace = folderLabel(cwd);
-    final schedules = ref.watch(sessionSchedulesProvider(sessionId)).value ?? const <ScheduleTask>[];
-    final next = schedules.firstOrNull?.scheduledAt;
     VoidCallback? pick() => readOnly ? null : () => _pickModel(context, ref, effective);
     ListPageRow setting({
       Key? key,
@@ -646,8 +639,6 @@ class _Basics extends ConsumerWidget {
             value: workspace,
             onTap: () => _openTab(context, sessionId, SessionTab.files),
           ),
-        // Its branch's pull request on GitHub, once there is one (or a way to see it).
-        if (workspace != null) PullRequestRow(sessionId: sessionId, under: under),
         setting(
           key: const ValueKey('overview-model'),
           icon: AppIcons.model,
@@ -684,23 +675,12 @@ class _Basics extends ConsumerWidget {
           title: l10n.shellPanelHost,
           value: connection?.label ?? l10n.commonThisPhone,
         ),
-        ExecHostRow(sessionId: sessionId, under: under, readOnly: readOnly),
         if (version != null)
           setting(
             key: const ValueKey('overview-version'),
             icon: AppIcons.info,
             title: l10n.commonVersion,
             value: 'DSH v$version',
-          ),
-        if (schedules.isNotEmpty)
-          setting(
-            key: const ValueKey('overview-schedules'),
-            icon: AppIcons.automation,
-            title: l10n.catalogSchedules,
-            value: next == null
-                ? '${schedules.length}'
-                : l10n.viewScheduleNext(scheduleStamp(next, ref.read(scheduleClockProvider)())),
-            onTap: () => unawaited(showHeaderSchedules(context, sessionId: sessionId, tasks: schedules)),
           ),
         // What plugins can do to this conversation, each signed with whose it is.
         for (final action in ref.watch(nativeSessionActionsProvider))

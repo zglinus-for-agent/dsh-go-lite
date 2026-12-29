@@ -224,37 +224,23 @@ List<String> get universalTipPhrases => [
   appL10n.activityTipCompact,
   appL10n.activityTipPlan,
   appL10n.activityTipGoal,
-  appL10n.activityTipExport,
   appL10n.activityTipSwipePanel,
   appL10n.activityTipHoldSettings,
   appL10n.activityTipFork,
   appL10n.activityTipEditResend,
-  appL10n.activityTipVoiceCall,
-  appL10n.activityTipReadAloud,
-  appL10n.activityTipShareReplay,
   appL10n.activityTipArchiveRestore,
-  appL10n.activityTipWebMode,
-  appL10n.activityTipRemoteHosts,
   appL10n.activityTipAllFeatures,
-  appL10n.activityTipPetDrag,
-  appL10n.activityTipCompanionPat,
-  appL10n.activityTipTavern,
-  appL10n.activityTipWorkshop,
-  appL10n.activityTipSchedules,
 ];
 
 /// Android 专属技巧(仅在 `operatingSystem == 'android'` 混入)。
 List<String> get androidTipPhrases => [
-  appL10n.activityTipAndroidFloatPet,
   appL10n.activityTipAndroidSnapAsk,
-  appL10n.activityTipAndroidPetJump,
   appL10n.activityTipAndroidPhoneControl,
 ];
 
 /// iOS 专属技巧(仅在 `operatingSystem == 'ios'` 混入)。
 List<String> get iosTipPhrases => [
   appL10n.activityTipIosLiveActivity,
-  appL10n.activityTipIosPetPip,
   appL10n.activityTipIosLinux,
   appL10n.activityTipIosPhoneControl,
 ];
@@ -277,15 +263,11 @@ List<String> get desktopTipPhrases => [
   appL10n.activityTipCompact,
   appL10n.activityTipPlan,
   appL10n.activityTipGoal,
-  appL10n.activityTipExport,
   appL10n.desktopActivityTipFork,
   appL10n.desktopActivityTipEditResend,
   appL10n.desktopActivityTipSearch(commandKeysInText('K')),
   appL10n.desktopActivityTipShortcuts(commandKeysInText('/')),
-  appL10n.activityTipShareReplay,
   appL10n.activityTipArchiveRestore,
-  appL10n.activityTipRemoteHosts,
-  appL10n.activityTipSchedules,
 ];
 
 /// 按系统返回可用的技巧池:桌面端用右键/快捷键技巧;手机端按三端各自混入专属项。

@@ -6,12 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../phone/skydive/skydive_auth.dart';
 import '../phone/skydive/skydive_channel.dart';
-import '../voice/voice_bridge.dart';
-import 'voice_state.dart';
 
 export '../phone/skydive/skydive_auth.dart';
 export '../phone/skydive/skydive_channel.dart';
-export '../voice/voice_bridge.dart' show VoicePermission;
 
 final skydiveAuthServiceProvider = Provider<SkydiveAuthService>((ref) => SkydiveAuthService());
 
@@ -118,13 +115,6 @@ class SkydiveState {
     this.pointerEnabled = true,
     this.pointerGlides = true,
     this.overlayEnabled = true,
-    this.voiceEnabled = true,
-    this.voicePlayback = true,
-    this.activeVoiceEnabled = false,
-    this.micMuted = false,
-    this.speakerMuted = false,
-    this.micPermissionBlocked = false,
-    this.voiceNotice,
     this.nativeStatus = const SkydiveNativeStatus.unavailable(),
     this.probing = false,
     this.probeResult,
@@ -162,13 +152,6 @@ class SkydiveState {
   /// Touches wait for the pointer to glide to them; otherwise it jumps and nothing waits.
   final bool pointerGlides;
   final bool overlayEnabled;
-  final bool voiceEnabled;
-  final bool voicePlayback;
-  final bool activeVoiceEnabled;
-  final bool micMuted;
-  final bool speakerMuted;
-  final bool micPermissionBlocked;
-  final String? voiceNotice;
 
   final SkydiveNativeStatus nativeStatus;
   final bool probing;
@@ -205,13 +188,6 @@ class SkydiveState {
     bool? pointerEnabled,
     bool? pointerGlides,
     bool? overlayEnabled,
-    bool? voiceEnabled,
-    bool? voicePlayback,
-    bool? activeVoiceEnabled,
-    bool? micMuted,
-    bool? speakerMuted,
-    bool? micPermissionBlocked,
-    Object? voiceNotice = _sentinel,
     SkydiveNativeStatus? nativeStatus,
     bool? probing,
     Object? probeResult = _sentinel,
@@ -245,13 +221,6 @@ class SkydiveState {
     pointerEnabled: pointerEnabled ?? this.pointerEnabled,
     pointerGlides: pointerGlides ?? this.pointerGlides,
     overlayEnabled: overlayEnabled ?? this.overlayEnabled,
-    voiceEnabled: voiceEnabled ?? this.voiceEnabled,
-    voicePlayback: voicePlayback ?? this.voicePlayback,
-    activeVoiceEnabled: activeVoiceEnabled ?? this.activeVoiceEnabled,
-    micMuted: micMuted ?? this.micMuted,
-    speakerMuted: speakerMuted ?? this.speakerMuted,
-    micPermissionBlocked: micPermissionBlocked ?? this.micPermissionBlocked,
-    voiceNotice: identical(voiceNotice, _sentinel) ? this.voiceNotice : voiceNotice as String?,
     nativeStatus: nativeStatus ?? this.nativeStatus,
     probing: probing ?? this.probing,
     probeResult: identical(probeResult, _sentinel) ? this.probeResult : probeResult as SkydiveProbeResult?,
@@ -287,8 +256,6 @@ class SkydiveController extends Notifier<SkydiveState> {
   static const _prefPointerEnabled = 'skydive_pointer_enabled_v1';
   static const _prefPointerGlides = 'skydive_pointer_glides_v1';
   static const _prefOverlayEnabled = 'skydive_overlay_enabled_v1';
-  static const _prefVoiceEnabled = 'skydive_voice_enabled_v1';
-  static const _prefVoicePlayback = 'skydive_voice_playback_v1';
 
   StreamSubscription<SkydiveEvent>? _eventSub;
   SkydiveCallbackServer? _callbackServer;
@@ -331,8 +298,6 @@ class SkydiveController extends Notifier<SkydiveState> {
     var pointerEnabled = true;
     var pointerGlides = true;
     var overlayEnabled = true;
-    bool? voiceEnabled;
-    var voicePlayback = true;
 
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -349,8 +314,6 @@ class SkydiveController extends Notifier<SkydiveState> {
       pointerEnabled = prefs.getBool(_prefPointerEnabled) ?? true;
       pointerGlides = prefs.getBool(_prefPointerGlides) ?? true;
       overlayEnabled = prefs.getBool(_prefOverlayEnabled) ?? true;
-      voiceEnabled = prefs.getBool(_prefVoiceEnabled);
-      voicePlayback = prefs.getBool(_prefVoicePlayback) ?? true;
     } on Object {
       // Fall back to defaults if SharedPreferences is unavailable.
     }
@@ -377,9 +340,6 @@ class SkydiveController extends Notifier<SkydiveState> {
       pointerEnabled: pointerEnabled,
       pointerGlides: pointerGlides,
       overlayEnabled: overlayEnabled,
-      voiceEnabled: voiceEnabled,
-      voicePlayback: voicePlayback,
-      speakerMuted: !voicePlayback,
     );
   }
 
@@ -394,16 +354,7 @@ class SkydiveController extends Notifier<SkydiveState> {
       phase: keepStarting
           ? state.phase
           : (native.active ? native.phase : (state.sessionActive ? 'idle' : state.phase)),
-      activeVoiceEnabled: keepStarting
-          ? state.activeVoiceEnabled
-          : (native.active ? native.voiceEnabled : false),
-      micMuted: keepStarting ? state.micMuted : (native.active ? native.micMuted : false),
-      speakerMuted: keepStarting
-          ? state.speakerMuted
-          : (native.active ? native.speakerMuted : !state.voicePlayback),
       drawingCount: keepStarting ? state.drawingCount : (native.active ? native.drawingCount : 0),
-      micPermissionBlocked: native.micPermissionGranted ? false : state.micPermissionBlocked,
-      voiceNotice: native.micPermissionGranted ? null : state.voiceNotice,
     );
     if (native.ready) {
       _subscribeEvents();
@@ -427,8 +378,6 @@ class SkydiveController extends Notifier<SkydiveState> {
           phase: phase,
           sessionActive: active,
           telemetry: resumed ? state.telemetry : state.telemetry.withoutPreview(),
-          activeVoiceEnabled: active ? state.activeVoiceEnabled : false,
-          micMuted: active ? state.micMuted : false,
           pendingConfirm: active ? state.pendingConfirm : null,
           drawingCount: active ? state.drawingCount : 0,
           reconnectNotice: (!active || phase == 'streaming') ? null : state.reconnectNotice,
@@ -470,12 +419,8 @@ class SkydiveController extends Notifier<SkydiveState> {
           telemetry: event.paused ? state.telemetry.withoutPreview() : state.telemetry,
           phase: event.paused ? 'paused_safety' : state.phase,
         );
-      case SkydiveVoiceStateEvent(:final voiceEnabled, :final micMuted, :final speakerMuted):
-        state = state.copyWith(
-          activeVoiceEnabled: voiceEnabled,
-          micMuted: micMuted,
-          speakerMuted: speakerMuted,
-        );
+      case SkydiveVoiceStateEvent():
+        break;
       case SkydiveLabelEvent(:final text, :final streaming, :final labelId, :final timestampMs):
         final trimmed = text.trim();
         if (trimmed.isNotEmpty) {
@@ -536,10 +481,7 @@ class SkydiveController extends Notifier<SkydiveState> {
       case SkydiveStoppedEvent(:final reason, :final topPackage):
         state = state.copyWith(
           sessionActive: false,
-          activeVoiceEnabled: false,
           phase: 'stopped',
-          micMuted: false,
-          speakerMuted: !state.voicePlayback,
           pendingConfirm: null,
           drawingCount: 0,
           reconnectNotice: null,
@@ -754,98 +696,6 @@ class SkydiveController extends Notifier<SkydiveState> {
     await _savePref((prefs) => prefs.setBool(_prefOverlayEnabled, enabled));
   }
 
-  Future<VoicePermission> setVoiceEnabled(bool enabled) async {
-    if (state.sessionActive || _startingSession) {
-      return VoicePermission.granted;
-    }
-    if (!enabled) {
-      state = state.copyWith(
-        voiceEnabled: false,
-        micPermissionBlocked: false,
-        voiceNotice: null,
-      );
-      await _savePref((prefs) => prefs.setBool(_prefVoiceEnabled, false));
-      return VoicePermission.granted;
-    }
-
-    VoicePermission perm;
-    try {
-      perm = await ref.read(voiceBridgeProvider).requestPermission();
-    } on MissingPluginException {
-      perm = VoicePermission.denied;
-    } on PlatformException {
-      perm = VoicePermission.denied;
-    }
-    if (!ref.mounted) return perm;
-
-    if (perm == VoicePermission.granted) {
-      final prev = state.nativeStatus;
-      state = state.copyWith(
-        voiceEnabled: true,
-        micMuted: false,
-        speakerMuted: !state.voicePlayback,
-        micPermissionBlocked: false,
-        voiceNotice: null,
-        nativeStatus: SkydiveNativeStatus(
-          ready: prev.ready,
-          privilegedMode: prev.privilegedMode,
-          privilegedReady: prev.privilegedReady,
-          a11yConnected: prev.a11yConnected,
-          active: prev.active,
-          phase: prev.phase,
-          deviceWidth: prev.deviceWidth,
-          deviceHeight: prev.deviceHeight,
-          recommendedStreamWidth: prev.recommendedStreamWidth,
-          recommendedStreamHeight: prev.recommendedStreamHeight,
-          micPermissionGranted: true,
-          voiceEnabled: prev.voiceEnabled,
-          micMuted: prev.micMuted,
-          speakerMuted: prev.speakerMuted,
-          overlayMode: prev.overlayMode,
-          overlayAvailable: prev.overlayAvailable,
-          drawingCount: prev.drawingCount,
-          error: prev.error,
-        ),
-      );
-      await _savePref((prefs) => prefs.setBool(_prefVoiceEnabled, true));
-      return perm;
-    }
-
-    state = state.copyWith(
-      voiceEnabled: false,
-      micPermissionBlocked: perm == VoicePermission.blocked,
-      voiceNotice: perm == VoicePermission.blocked
-          ? '麦克风权限已被拒绝，请前往系统设置开启后再启用原生实时语音控屏。'
-          : '未授予麦克风权限，已保持关闭。',
-    );
-    await _savePref((prefs) => prefs.setBool(_prefVoiceEnabled, false));
-    return perm;
-  }
-
-  Future<void> openVoiceSettings() => ref.read(voiceBridgeProvider).openSettings();
-
-  Future<void> setVoicePlayback(bool enabled) async {
-    if (state.sessionActive || _startingSession) return;
-    state = state.copyWith(voicePlayback: enabled, speakerMuted: !enabled);
-    await _savePref((prefs) => prefs.setBool(_prefVoicePlayback, enabled));
-  }
-
-  Future<bool> setMicMuted(bool muted) async {
-    final ok = await _channel.setMicMuted(muted);
-    if (ok && ref.mounted) {
-      state = state.copyWith(micMuted: muted);
-    }
-    return ok;
-  }
-
-  Future<bool> setSpeakerMuted(bool muted) async {
-    final ok = await _channel.setSpeakerMuted(muted);
-    if (ok && ref.mounted) {
-      state = state.copyWith(speakerMuted: muted);
-    }
-    return ok;
-  }
-
   Future<bool> clearAnnotations() async {
     final ok = await _channel.clearAnnotations();
     if (ok && ref.mounted) {
@@ -921,8 +771,7 @@ class SkydiveController extends Notifier<SkydiveState> {
       return false;
     }
     final trimmedPrompt = prompt.trim();
-    final voiceLive = state.voiceEnabled && !once;
-    if (trimmedPrompt.isEmpty && !voiceLive) {
+    if (trimmedPrompt.isEmpty) {
       state = state.copyWith(lastError: '请输入任务指令');
       return false;
     }
@@ -960,9 +809,6 @@ class SkydiveController extends Notifier<SkydiveState> {
         telemetry: const SkydiveTelemetry(),
         phase: 'connecting',
         sessionActive: true,
-        activeVoiceEnabled: voiceLive,
-        micMuted: false,
-        speakerMuted: !state.voicePlayback,
       );
       final res = await _channel.startSession(
         accessToken: creds.accessToken,
@@ -977,8 +823,6 @@ class SkydiveController extends Notifier<SkydiveState> {
         allowSettings: state.allowSettings,
         liveGrants: once ? const {} : state.liveGrants,
         uiContext: state.uiContext,
-        voiceEnabled: voiceLive,
-        voicePlayback: state.voicePlayback,
         drawingEnabled: state.drawingEnabled,
         pointerEnabled: state.pointerEnabled,
         pointerGlides: state.pointerGlides,
@@ -986,14 +830,10 @@ class SkydiveController extends Notifier<SkydiveState> {
       );
       if (!ref.mounted) return res.ok;
       if (!res.ok) {
-        final needMic = res.errorCode == 'mic_permission_required';
         state = state.copyWith(
           sessionActive: false,
           messages: state.sessionId == null ? const [] : state.messages,
-          activeVoiceEnabled: false,
           phase: 'idle',
-          micPermissionBlocked: needMic ? true : state.micPermissionBlocked,
-          voiceNotice: needMic ? '需要麦克风权限才能开启原生实时语音控屏，请前往系统设置开启。' : state.voiceNotice,
           lastError: switch (res.errorCode) {
             'forbidden' || 'appNotFound' || 'launchNotVisible' || 'launchDenied' || 'launchCancelled' => res.errorCode,
             _ => res.errorMessage ?? res.errorCode ?? '启动实时会话失败',
@@ -1005,7 +845,6 @@ class SkydiveController extends Notifier<SkydiveState> {
       if (!state.sessionActive) return false;
       state = state.copyWith(
         sessionActive: true,
-        activeVoiceEnabled: voiceLive,
         sessionId: res.sessionId ?? state.sessionId,
       );
       return true;
@@ -1013,7 +852,6 @@ class SkydiveController extends Notifier<SkydiveState> {
       if (ref.mounted) {
         state = state.copyWith(
           sessionActive: false,
-          activeVoiceEnabled: false,
           phase: 'idle',
           lastError: e.message,
         );
@@ -1072,10 +910,7 @@ class SkydiveController extends Notifier<SkydiveState> {
       state = state.copyWith(
         lastError: null,
         sessionActive: false,
-        activeVoiceEnabled: false,
         phase: 'stopped',
-        micMuted: false,
-        speakerMuted: !state.voicePlayback,
         pendingConfirm: null,
         drawingCount: 0,
         reconnectNotice: null,

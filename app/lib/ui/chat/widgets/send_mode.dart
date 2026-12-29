@@ -18,12 +18,11 @@ import '../../theme/theme.dart';
 /// The ways a message can land on a running DSH turn.
 const allSendModes = {SendMode.steer, SendMode.interrupt, SendMode.queue};
 
-/// The send-mode sheet, offering [modes] and, with [onDictate], 接着说; null
-/// when it was closed without picking a mode.
+/// The send-mode sheet, offering [modes]; null when it was closed without
+/// picking a mode.
 Future<SendMode?> showSendModeSheet(
   BuildContext context, {
   Set<SendMode> modes = allSendModes,
-  VoidCallback? onDictate,
 }) => showAppSheet<SendMode>(
   context,
   builder: (sheet) => SafeArea(
@@ -49,18 +48,6 @@ Future<SendMode?> showSendModeSheet(
                 subtitle: subtitle,
                 onTap: () => Navigator.pop(sheet, mode),
               ),
-            if (onDictate != null)
-              SettingsTile(
-                tinted: false,
-                chevron: false,
-                icon: AppIcons.voice,
-                title: appL10n.chatDictateMore,
-                subtitle: appL10n.chatDictateMoreHint,
-                onTap: () {
-                  Navigator.pop(sheet);
-                  onDictate();
-                },
-              ),
           ],
         ),
         const SizedBox(height: 20),
@@ -72,15 +59,12 @@ Future<SendMode?> showSendModeSheet(
 /// Compact floating glass capsule expanded directly above the composer when
 /// long-pressing send during a running turn (gated by `AppMotion.dynamicToolbar`).
 class SendModeToolbar extends StatelessWidget {
-  const SendModeToolbar({super.key, required this.onPick, this.modes = allSendModes, this.onDictate});
+  const SendModeToolbar({super.key, required this.onPick, this.modes = allSendModes});
 
   final ValueChanged<SendMode> onPick;
 
   /// The ways offered: an agent that cannot be told mid-turn has no 插话.
   final Set<SendMode> modes;
-
-  /// 「接着说」; null leaves it out.
-  final VoidCallback? onDictate;
 
   @override
   Widget build(BuildContext context) {
@@ -96,8 +80,6 @@ class SendModeToolbar extends StatelessWidget {
         (SendMode.queue, AppIcons.queued, l10n.chatQueue, l10n.chatQueueHint, quiet),
       ])
         if (modes.contains(mode)) (mode.name, icon, label, hint, color, mode == SendMode.steer, () => onPick(mode)),
-      if (onDictate case final onDictate?)
-        ('dictate', AppIcons.voice, l10n.chatDictateMore, l10n.chatDictateMoreHint, quiet, false, onDictate),
     ];
     return Align(
       alignment: AlignmentDirectional.centerEnd,

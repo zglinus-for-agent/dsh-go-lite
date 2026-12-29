@@ -8,7 +8,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../feel/feel.dart';
-import '../fx/gooey/gooey.dart';
 import '../theme/theme.dart';
 
 /// One option of a [SegmentedPill].
@@ -125,8 +124,6 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
       MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height! + 2 * SegmentedPill.inset + 14,
     );
 
-    final fluid = AppMotion.fluid(context);
-
     Widget pill(double width) {
       final segment = (width - 2 * SegmentedPill.inset) / n;
       final rest = SegmentedPill.inset + _index * segment;
@@ -144,7 +141,7 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
                 );
                 // One tick per segment crossed.
                 final under = ((next - SegmentedPill.inset) / segment).round();
-                if (fluid && under != current) Feel.tick();
+                if (under != current) Feel.tick();
                 setState(() => _drag = (_drag ?? rest) + d.delta.dx);
               }
             : null,
@@ -152,8 +149,7 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
             ? (_) {
                 final target = current;
                 setState(() => _drag = null);
-                // The fluid tier ticked as the thumb crossed over.
-                _pick(target, tick: !fluid);
+                _pick(target, tick: false);
               }
             : null,
         onHorizontalDragCancel: () => setState(() => _drag = null),
@@ -165,58 +161,29 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
             decoration: ShapeDecoration(color: track, shape: const StadiumBorder()),
             child: Stack(
               children: [
-                if (fluid)
-                  // The fluid tier's thumb is liquid (Libraries.dev Gooey, the tab recipe):
-                  // it stretches and trails as it slides, and is a plain pill at rest.
-                  Positioned.fill(
-                    child: Liquid(
-                      blur: LiquidTabs.blur,
-                      fill: thumb,
-                      shadows: dark ? const [] : LiquidShadows.tabPill(Brightness.light),
-                      child: Stack(
-                        children: [
-                          AnimatedPositioned(
-                            duration: _drag != null ? Duration.zero : AppMotion.thumbCurve.duration,
-                            curve: AppMotion.thumbCurve,
-                            left: left,
-                            top: SegmentedPill.inset,
-                            bottom: SegmentedPill.inset,
-                            width: segment,
-                            child: const LiquidItem(
-                              effect: LiquidEffect.move,
-                              move: LiquidTabs.move,
-                              radius: BorderRadius.all(Radius.circular(999)),
-                              child: SizedBox.expand(),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  AnimatedPositioned(
-                    duration: _drag != null ? Duration.zero : AppMotion.of(context, AppMotion.standard),
-                    curve: AppMotion.std,
-                    left: left,
-                    top: SegmentedPill.inset,
-                    bottom: SegmentedPill.inset,
-                    width: segment,
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: thumb,
-                        shape: const StadiumBorder(),
-                        shadows: dark
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                      ),
+                AnimatedPositioned(
+                  duration: _drag != null ? Duration.zero : AppMotion.of(context, AppMotion.standard),
+                  curve: AppMotion.std,
+                  left: left,
+                  top: SegmentedPill.inset,
+                  bottom: SegmentedPill.inset,
+                  width: segment,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: thumb,
+                      shape: const StadiumBorder(),
+                      shadows: dark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 1),
+                              ),
+                            ],
                     ),
                   ),
+                ),
                 Row(
                   children: [
                     for (var i = 0; i < n; i++)

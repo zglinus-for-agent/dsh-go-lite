@@ -9,7 +9,6 @@ import 'dsh_ui/dsh_ui_plugin.dart';
 import '../../state/sessions_state.dart' show localWorkspaceDir;
 import 'render/code_block.dart' show languageForPath;
 import 'render/diff_view.dart';
-import 'widgets/peer_message.dart' show peerName;
 
 /// 插件工具的原生卡片(结果 meta 里的 `dsh-go/view`,见
 /// `docs/design/native-plugins-views.md` §8):null = 没有;
@@ -241,8 +240,7 @@ class ToolView {
       if (arg('reply_to') != null) return appL10n.peersReply;
       final to = arg('to');
       if (to != null) {
-        final who = peerName(to);
-        return args?['expect_reply'] == false ? appL10n.peersTell(who) : appL10n.peersAsk(who);
+        return args?['expect_reply'] == false ? appL10n.peersTell(to) : appL10n.peersAsk(to);
       }
     }
     if (name == 'peers_work') {
@@ -370,7 +368,7 @@ class ToolView {
       case 'peers_send':
         return oneLine(arg('message') ?? '');
       case 'peers_read':
-        return arg('from') == null ? '' : peerName(arg('from')!);
+        return arg('from') ?? '';
       case 'peers' || 'peers_wait':
         return '';
       case 'peers_work':

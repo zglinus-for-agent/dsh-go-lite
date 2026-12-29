@@ -18,7 +18,6 @@ import '../common/sheet_title_bar.dart';
 import '../shell/brand_mark.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import 'stargazer_plaque.dart' show StargazerMedallion, showStargazerSheet;
 
 enum _TicketChoice { openCabinet, keep }
 
@@ -491,23 +490,8 @@ class EasterEggCabinetSheet extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final colors = DshColors.of(context);
     final egg = ref.watch(easterEggProvider);
-    final total = EasterEggBadgeId.values.length;
 
-    final stargazer = egg.stargazer;
     final specs = [
-      _BadgeSpec(
-        id: EasterEggBadgeId.stargazer,
-        icon: AppIcons.favoriteActive,
-        slot: 2,
-        gilded: true,
-        title: l10n.stargazerBadgeTitle,
-        desc: l10n.stargazerBadgeDesc(stargazer?.login ?? 'github'),
-        hint: l10n.stargazerBadgeHint,
-        onTapUnlit: () async {
-          Navigator.of(context).pop();
-          if (context.mounted) await showStargazerSheet(context);
-        },
-      ),
       _BadgeSpec(
         id: EasterEggBadgeId.chimneyKnocker,
         icon: AppIcons.generating,
@@ -540,15 +524,8 @@ class EasterEggCabinetSheet extends ConsumerWidget {
         desc: l10n.easterEggBadgeVoyagerDesc,
         hint: l10n.easterEggBadgeVoyagerHint,
       ),
-      _BadgeSpec(
-        id: EasterEggBadgeId.workshopCreator,
-        icon: AppIcons.workshop,
-        slot: 4,
-        title: l10n.easterEggBadgeWorkshopTitle,
-        desc: l10n.easterEggBadgeWorkshopDesc,
-        hint: l10n.easterEggBadgeWorkshopHint,
-      ),
     ];
+    final total = specs.length;
 
     return SafeArea(
       top: false,
@@ -677,15 +654,12 @@ class _BadgeCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (spec.gilded)
-            StargazerMedallion(size: 50, lit: lit)
-          else
-            _BadgeMedallion(
-              icon: spec.icon,
-              lit: lit,
-              bg: badgeBg,
-              fg: badgeFg,
-            ),
+          _BadgeMedallion(
+            icon: spec.icon,
+            lit: lit,
+            bg: badgeBg,
+            fg: badgeFg,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

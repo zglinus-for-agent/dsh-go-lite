@@ -128,9 +128,6 @@ class _SettingsRows extends ConsumerWidget {
       skydiveStateProvider.select(
         (s) => (
           prefer: s.useAsExperimentalChannel,
-          active: s.sessionActive,
-          voice: s.voiceEnabled || s.activeVoiceEnabled,
-          playback: s.voicePlayback,
           account: s.credentials,
           authBusy: s.authBusy,
           // Only while a sign-in is under way: what it is waiting for, or what went wrong.
@@ -145,15 +142,6 @@ class _SettingsRows extends ConsumerWidget {
     final free = account != null && !account.isPaidPlan;
     return ListPageCard(
       children: [
-        ExpandReveal(
-          open: s.voice,
-          child: _SwitchRow(
-            switchKey: const ValueKey('skydive-voice-playback-switch'),
-            title: l10n.skydivePlayback,
-            value: s.playback,
-            onChanged: s.active ? null : ctrl.setVoicePlayback,
-          ),
-        ),
         _SwitchRow(
           switchKey: const ValueKey('skydive-experimental-switch'),
           title: l10n.skydiveExperiment,
