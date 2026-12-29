@@ -1,13 +1,29 @@
 # DSH Go Lite
 
-基于 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)（上游提交 `8d197d8a9`）的精简分支：只保留 Android 本机使用的核心功能，并移除了大量附加功能与非 Android 平台。
+基于 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)（上游提交 `8d197d8a9`）的精简分支：只保留 Android 本机使用的核心功能，移除附加功能与非 Android 平台，并把语音/ONNX 与部分引擎大包裁掉以控制体积。
 
 - 应用名：**DSH Go Lite**
 - 包名：`com.zglinus.dshgo.lite`
-- 包名与发布签名：见 `app/android/app/build.gradle.kts` 与仓库 Secrets（`ANDROID_KEYSTORE_*`）
-- License：AGPL-3.0（见 `LICENSE`）、`sdk/` 与 `examples/` 为 MIT
+- 当前版本：`2.3.3`
+- 平台：Android arm64-v8a，minSdk 26，targetSdk 28
+- License：AGPL-3.0（见 `LICENSE`）；`sdk/` 与 `examples/` 为 MIT
+- 发布签名：使用 `DSH Go Lite` release 证书；构建时由仓库 Secrets（`ANDROID_KEYSTORE_*`）签发
 
-## 保留
+## 下载
+
+安装包发布在本仓库的 Releases 页面：
+
+- 最新版：[/releases/latest](https://github.com/zglinus-for-agent/dsh-go-lite/releases/latest)
+- 资产：`dsh-go-lite-2.3.3-arm64.apk`（约 186 MB）与 `SHA256SUMS`
+- SHA256：`1f49ba37d836c57911ba9cf00b831de459ecb16ea65c48ef6425ff95946a602d`
+
+下载后允许「安装未知来源应用」即可侧载；无需 Google Play，也不需要先安装 DSH 引擎——APK 内置了 Ubuntu rootfs、Node、Python 与 DSH 引擎。
+
+> 手机操控、无障碍、Shizuku 与虚拟屏属于系统级能力，首次使用需按 App 内指引授权；本仓库未提供真机自动化验证。
+
+## 功能范围
+
+### 保留
 
 - LLM 聊天（会话、模型/供应商、权限审批）
 - LLM 调用工具（工作区/文件/终端/后台任务/Skills/MCP）
@@ -18,9 +34,15 @@
 - 本机 DSH 引擎与 Ubuntu rootfs（自带 git、Python/pip、Node）
 - 更新、通知保活、多语言、诊断
 
-APK 约 186 MB；为控制体积，已移除语音识别/TTS 的 Android 模型与 ONNX Runtime，并在内置引擎中裁掉未挂载的语音/朗读/inspector 包以及 LibreOffice 原生转换引擎（Office 文档转换会报告不可用，Office JS 接口保留）。
+### 体积裁剪
 
-## 已移除
+APK 约 186 MB，主要构成是内置 rootfs（约 136 MB 压缩后）。为控制体积已移除：
+
+- Android 侧语音识别/TTS 模型（silero VAD、smart-turn）与 ONNX Runtime
+- 引擎里未挂载的语音/朗读/voice-input 包、`sherpa-onnx` 与 `dsh-experimental-inspector`
+- LibreOffice 原生转换引擎（约 231 MB 解压）；保留 Office JS 接口，但 Office 文档转换会报告不可用
+
+### 已移除
 
 门廊社交、酒馆、论坛、社区、创意工坊、求 Star 弹窗、首页与分享功能（分享卡/离线分享码/托管分享链接/会话导出/个人配置分享/对话回放/匿名统计）、蜂巢、Agent 团队、定时任务、DS Bot、桌宠、伙伴小屋、鲸屿 3D、特效与触感/特效层、外部 Agent 后端、语音输入/实时语音通话、推理翻译、内嵌官方 DSH Web 模式、精简模式，以及 iOS/鸿蒙/桌面端宿主与发布流程。
 
@@ -31,8 +53,9 @@ APK 约 186 MB；为控制体积，已移除语音识别/TTS 的 Android 模型�
 GitHub Actions（`ubuntu-24.04` 托管 runner）自动构建 arm64 release APK：
 
 - 工作流：`.github/workflows/build-apk.yml`
-- 手动触发：Actions → *Build Lite APK* → Run workflow
+- 触发：push 到 `main`（仅文档改动不触发）或手动 Actions → *Build Lite APK* → Run workflow
 - 产物：Run 的 Artifacts → `dsh-go-lite-<version>-arm64/`（含 APK 与 `SHA256SUMS`）
+- 发布：Actions 产物确认后再上传到 Releases
 
 本地构建（Linux x86_64）：
 
@@ -42,3 +65,8 @@ bash tooling/build-apk.sh -f arm64 --no-companion --no-star
 ```
 
 签名需要 `app/android/key.properties`（storeFile / storePassword / keyAlias / keyPassword）；未配置时 Android 构建会回退到 debug 签名。
+
+## 来源与许可
+
+- 上游项目：https://github.com/ccch1mneyyy/dsh-go
+- 本分支按 AGPL-3.0 发布；修改版已更改应用名与包名，完整源码见本仓库
