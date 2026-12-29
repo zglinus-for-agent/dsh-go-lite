@@ -19,3 +19,8 @@ data class FramePx(val left: Int, val top: Int, val right: Int, val bottom: Int)
         fun restOf(window: WindowPos, frame: FramePx) = WindowPos(window.x - frame.left, window.y - frame.top)
     }
 }
+/** Static frame helpers used by phone-control overlays (the pet feature itself is removed). */
+object PetFrames {
+    fun windowAt(rest: WindowPos, frame: FramePx) = WindowPos(rest.x + frame.left, rest.y + frame.top)
+    fun restOf(window: WindowPos, frame: FramePx) = WindowPos(window.x - frame.left, window.y - frame.top)
+}
