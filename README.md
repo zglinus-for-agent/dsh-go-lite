@@ -23,7 +23,7 @@
 
 - 最新版：[/releases/latest](https://github.com/zglinus-for-agent/dsh-go-lite/releases/latest)
 - 资产：`dsh-go-lite-2.3.3.2-arm64.apk`（约 186 MB）与 `SHA256SUMS`
-- SHA256：`b6b8e91f5781bf67eff0a950ef65237aeedbb0f8f7e97047e7c8e099a25af513`
+- SHA256：`c76a74243d6924e55437878490943538edc52cf1fc58878e10853162d1d435a7`
 
 下载后允许「安装未知来源应用」即可侧载；无需 Google Play，也不需要先安装 DSH 引擎——APK 内置了 Ubuntu rootfs、Node、Python 与 DSH 引擎。
 
