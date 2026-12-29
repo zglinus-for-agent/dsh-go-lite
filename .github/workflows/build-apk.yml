@@ -51,8 +51,14 @@ jobs:
 
       - name: Install Android NDK
         run: |
-          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK=$SDK"
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          NDK="$SDK/ndk/28.2.13676358"
+          cat "$NDK/source.properties"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
 
       - name: Restore runtime download cache
         uses: actions/cache@v4
