@@ -13,4 +13,9 @@ data class FramePx(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
     /** On screen, with the rest frame's top-left at [rest]. */
     fun at(rest: WindowPos) = ScreenRect(rest.x + left, rest.y + top, rest.x + right, rest.y + bottom)
+
+    companion object {
+        fun windowAt(rest: WindowPos, frame: FramePx) = WindowPos(rest.x + frame.left, rest.y + frame.top)
+        fun restOf(window: WindowPos, frame: FramePx) = WindowPos(window.x - frame.left, window.y - frame.top)
+    }
 }
