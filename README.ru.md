@@ -165,7 +165,7 @@ bash tooling/build-apk.sh -f arm64 --no-companion
 
 ## Сообщество и участие
 
-Внешние Pull Request сейчас закрыты; баг-репорты и идеи ждём в [Issues](https://github.com/ccch1mneyyy/dsh-go/issues) ([CONTRIBUTING.en.md](CONTRIBUTING.en.md)). Авторам плагинов помогут [руководства](docs/plugins/en/README.md) и [SDK](sdk/plugin-kit/README.en.md). Об уязвимостях сообщайте приватно по [SECURITY.en.md](SECURITY.en.md).
+Осмысленные Pull Request (исправления, упрощение, документация, тесты, сборка) приветствуются — сначала прочитайте [CONTRIBUTING.en.md](CONTRIBUTING.en.md). Баг-репорты и идеи ждём в [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues). Авторам плагинов помогут [руководства](docs/plugins/en/README.md) и [SDK](sdk/plugin-kit/README.en.md). Об уязвимостях сообщайте приватно по [SECURITY.en.md](SECURITY.en.md).
 
 <a id="community"></a>
 

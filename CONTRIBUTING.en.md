@@ -2,15 +2,14 @@
 
 [中文](CONTRIBUTING.md) · [Project overview](README.md)
 
-## No external pull requests for now
+## Meaningful pull requests are welcome
 
-This repository currently **does not accept any external pull requests** (code, docs, configuration or templates).
+This repository accepts meaningful pull requests: bug fixes, pruning/deduplication, stability and performance improvements, documentation/build fixes, and tests.
 
-- External PRs are closed automatically by the intake check, see `.github/workflows/pr-gate.yml`.
-- For feature ideas, improvements or bug reports, please [open an issue](https://github.com/ccch1mneyyy/dsh-Go/issues/new/choose) with the use case and expected behavior.
-- Internal PRs by the maintainer (and maintainer agents) are unaffected.
-
-This is temporary; this page will be updated when external PRs reopen.
+- Keep one PR focused on one independently reviewable problem; explain the old behavior, trigger, new behavior and actual verification.
+- Read the rules and checks below first; do not include unrelated formatting, mass renames or generated files.
+- Ads, empty changes, untested AI-generated submissions and changes against the lite scope may be closed.
+- Feature suggestions and issues are also welcome in [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues/new/choose).
 
 ## Welcome
 

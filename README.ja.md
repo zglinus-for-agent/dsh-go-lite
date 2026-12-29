@@ -165,7 +165,7 @@ AI の応答やツール実行は誤ることがあり、外部ページやフ�
 
 ## コミュニティと貢献
 
-現在、外部からの Pull Request は受け付けていません。不具合報告や提案は [Issues](https://github.com/ccch1mneyyy/dsh-go/issues) へどうぞ（[CONTRIBUTING.en.md](CONTRIBUTING.en.md)）。プラグイン開発は[ガイド](docs/plugins/en/README.md)と [SDK](sdk/plugin-kit/README.en.md) から始められます。セキュリティ問題は [SECURITY.en.md](SECURITY.en.md) 経由で非公開にご報告ください。
+有意義な Pull Request（不具合修正、整理、ドキュメント、テスト、ビルド改善など）を歓迎します。[CONTRIBUTING.en.md](CONTRIBUTING.en.md) を先にお読みください。不具合報告や提案は [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues) へどうぞ。プラグイン開発は[ガイド](docs/plugins/en/README.md)と [SDK](sdk/plugin-kit/README.en.md) から始められます。セキュリティ問題は [SECURITY.en.md](SECURITY.en.md) 経由で非公開にご報告ください。
 
 <a id="community"></a>
 

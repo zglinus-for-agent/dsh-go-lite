@@ -73,6 +73,14 @@ bash tooling/build-apk.sh -f arm64 --no-companion --no-star --build-name 2.3.3.1
 
 签名需要 `app/android/key.properties`（storeFile / storePassword / keyAlias / keyPassword）；未配置时 Android 构建会回退到 debug 签名。
 
+## 贡献
+
+欢迎提交**有意义的 PR**：bug 修复、精简/去重、稳定性与性能改进、文档与构建完善、测试补充等。
+
+- 提交前先读 [CONTRIBUTING.md](CONTRIBUTING.md)，一个 PR 聚焦一个可审阅的问题，说明原因、行为变化与实际验证结果。
+- 不接受广告、无关格式化、批量替换、纯 AI 生成且未经验证的改动；低质量或偏离精简目标的 PR 可被直接关闭。
+- 功能建议和问题也可在 [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues) 提出。
+
 ## 来源与许可
 
 - 原项目：https://github.com/ccch1mneyyy/dsh-go（原作者 `ccch1mneyyy`）

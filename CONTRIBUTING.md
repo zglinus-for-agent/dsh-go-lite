@@ -1,16 +1,15 @@
 # 参与贡献
 
-[English](CONTRIBUTING.en.md) · [项目首页](README.zh.md)
+[English](CONTRIBUTING.en.md) · [项目首页](README.md)
 
-## 暂不接受外部 Pull Request
+## 欢迎提交有意义的 Pull Request
 
-本仓库目前**不接受任何外部 Pull Request**（代码、文档、配置、模板都不接收）。
+本仓库接受有意义的 PR：bug 修复、精简/去重、稳定性与性能改进、文档与构建完善、测试补充等。
 
-- 外部 PR 会被入口检查自动关闭，见 `.github/workflows/pr-gate.yml`。
-- 想提功能建议、改进想法或反馈问题：请[开 Issue](https://github.com/ccch1mneyyy/dsh-Go/issues/new/choose)，写清使用场景和期望的行为。
-- 维护者自己（及其代理）的内部 PR 不受影响。
-
-这是暂时限制，恢复接收外部 PR 时会更新本页。
+- 一个 PR 聚焦一个可独立审阅的问题，说明原行为、触发条件、改后行为与实际验证结果。
+- 先读下面的提交规则与检查命令；不要夹带无关格式化、批量重命名或生成物。
+- 广告、空泛改动、纯 AI 生成且未经验证的提交，以及偏离精简目标的改动会被关闭。
+- 功能建议和问题也可在 [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues/new/choose) 提出。
 
 ## 欢迎参与
 
@@ -24,7 +23,7 @@
 
 ## 准备开发环境
 
-按 [README](README.zh.md) 完成工具链与运行时准备。普通 App 开发不需要维护者的签名密钥、内测通道令牌或生产部署凭据。
+按 [README](README.md) 完成工具链与运行时准备。普通 App 开发不需要维护者的签名密钥、内测通道令牌或生产部署凭据。
 
 - Flutter/Dart：使用仓库对应的 Flutter 版本和 App 的 Dart SDK 要求。
 - Android：JDK 17，运行时 ABI 与 APK flavor 匹配。

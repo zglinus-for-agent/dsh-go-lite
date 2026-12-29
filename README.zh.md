@@ -165,7 +165,7 @@ AI 回答和工具执行可能会出错，也可能被外部网页或文件里�
 
 ## 社区与参与贡献
 
-目前暂不收外部 PR，有 bug 或建议欢迎去 [Issues](https://github.com/ccch1mneyyy/dsh-go/issues) 提（[CONTRIBUTING.md](CONTRIBUTING.md)）。写插件可以看[插件教程](docs/plugins/README.md)和 [SDK](sdk/plugin-kit/README.md)；安全问题请按 [SECURITY.md](SECURITY.md) 私密报告。
+欢迎提交有意义的 PR（bug 修复、精简、文档、测试、构建改进等），请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)；有 bug 或建议也可到 [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues) 反馈。写插件可以看[插件教程](docs/plugins/README.md)和 [SDK](sdk/plugin-kit/README.md)；安全问题请按 [SECURITY.md](SECURITY.md) 私密报告。
 
 <a id="community"></a>
 

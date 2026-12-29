@@ -165,7 +165,7 @@ AI 응답과 도구 호출은 틀리거나 신뢰할 수 없는 페이지·파�
 
 ## 커뮤니티 및 기여
 
-현재 외부 Pull Request는 받지 않습니다. 버그 제보와 제안은 [Issues](https://github.com/ccch1mneyyy/dsh-go/issues)로 남겨 주세요([CONTRIBUTING.en.md](CONTRIBUTING.en.md)). 플러그인 개발은 [가이드](docs/plugins/en/README.md)와 [SDK](sdk/plugin-kit/README.en.md)에서 시작할 수 있고, 보안 문제는 [SECURITY.en.md](SECURITY.en.md)로 비공개 제보해 주세요.
+의미 있는 Pull Request(버그 수정, 간소화, 문서, 테스트, 빌드 개선 등)를 환영합니다. 먼저 [CONTRIBUTING.en.md](CONTRIBUTING.en.md)를 읽어 주세요. 버그 제보와 제안은 [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues)로 남겨 주세요. 플러그인 개발은 [가이드](docs/plugins/en/README.md)와 [SDK](sdk/plugin-kit/README.en.md)에서 시작할 수 있고, 보안 문제는 [SECURITY.en.md](SECURITY.en.md)로 비공개 제보해 주세요.
 
 <a id="community"></a>
 

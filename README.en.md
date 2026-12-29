@@ -348,7 +348,7 @@ DSH Go is an unofficial community project and is not affiliated with or endorsed
 
 ## Contribute
 
-External pull requests are currently closed; bug reports and feature suggestions are welcome in [Issues](https://github.com/ccch1mneyyy/dsh-go/issues) (see [CONTRIBUTING.en.md](CONTRIBUTING.en.md)). Plugin authors can start with the [plugin guides](docs/plugins/en/README.md) and [SDK](sdk/plugin-kit/README.en.md). Report security vulnerabilities privately via [SECURITY.en.md](SECURITY.en.md).
+Meaningful pull requests are welcome (bug fixes, pruning, docs, tests, build improvements); please read [CONTRIBUTING.en.md](CONTRIBUTING.en.md) first. Bug reports and feature suggestions can also go to [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues). Plugin authors can start with the [plugin guides](docs/plugins/en/README.md) and [SDK](sdk/plugin-kit/README.en.md). Report security vulnerabilities privately via [SECURITY.en.md](SECURITY.en.md).
 
 <a id="community"></a>
 

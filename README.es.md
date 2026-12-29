@@ -165,7 +165,7 @@ Las respuestas de la IA y las herramientas pueden equivocarse o ser engañadas p
 
 ## Comunidad y contribuciones
 
-Por ahora no se aceptan Pull Requests externos; puedes reportar errores o proponer ideas en [Issues](https://github.com/ccch1mneyyy/dsh-go/issues) ([CONTRIBUTING.en.md](CONTRIBUTING.en.md)). Para crear plugins consulta las [guías](docs/plugins/en/README.md) y el [SDK](sdk/plugin-kit/README.en.md). Los fallos de seguridad se reportan en privado vía [SECURITY.en.md](SECURITY.en.md).
+Se aceptan Pull Requests con sentido (correcciones, simplificación, documentación, pruebas, mejoras de compilación); lee primero [CONTRIBUTING.en.md](CONTRIBUTING.en.md). También puedes reportar errores o proponer ideas en [Issues](https://github.com/zglinus-for-agent/dsh-go-lite/issues). Para crear plugins consulta las [guías](docs/plugins/en/README.md) y el [SDK](sdk/plugin-kit/README.en.md). Los fallos de seguridad se reportan en privado vía [SECURITY.en.md](SECURITY.en.md).
 
 <a id="community"></a>
 
