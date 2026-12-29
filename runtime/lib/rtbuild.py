@@ -57,7 +57,7 @@ ABI = {
 }
 # Engine ELFs that ship with DWARF (x64 ORT has none). The packaged copy is blanked by
 # blank_debug_sections; the original goes to <report dir>/debug/ for symbolication.
-DEBUG_BLANKED = {"opt/node/bin/node", "opt/dsh/node_modules/sherpa-onnx-linux-arm64/libonnxruntime.so"}
+DEBUG_BLANKED = {"opt/node/bin/node"}
 
 
 # ---------------------------------------------------------------------------
@@ -898,16 +898,43 @@ ANDROID_DESKTOP_PACKAGES = {
     "@deepseek-ai/dsh-cua-mcp", "@deepseek-ai/dsh-cua-windows",
 }
 
+# dsh-go-lite: features removed from the app are also dropped from the bundled engine.
+# These packages are not mounted by the web profile the app boots (verified by booting
+# the engine with them removed); office-kit stays so tool-document still loads, but the
+# per-platform LibreOffice native engine is dropped and reports unavailable on demand.
+LITE_DROP_PACKAGES = {
+    "sherpa-onnx-node",
+    "@deepseek-ai/dsh-experimental-speech-to-text",
+    "@deepseek-ai/dsh-experimental-speech-to-text-sensevoice",
+    "@deepseek-ai/dsh-experimental-api-speech-to-text",
+    "@deepseek-ai/dsh-experimental-client-ui-voice-input",
+    "@deepseek-ai/dsh-experimental-voice-input-bundle",
+    "@deepseek-ai/dsh-speech-to-text-deepseek",
+    "@deepseek-ai/dsh-read-aloud",
+    "@deepseek-ai/dsh-read-aloud-bundle",
+    "@deepseek-ai/dsh-text-to-speech",
+    "@deepseek-ai/dsh-text-to-speech-deepseek",
+    "@deepseek-ai/dsh-client-ui-read-aloud",
+    "@deepseek-ai/dsh-experimental-inspector",
+    "@deepseek-ai/dsh-experimental-inspector-profile",
+}
+
 
 def dsh_drop_reason(rel, abi, prune_dev):
     parts = rel.split("/")
+    if parts and (parts[0] == "sherpa-onnx-node" or parts[0].startswith("sherpa-onnx-")):
+        return "lite-package"
     if parts[:2] == ["node_modules", "@deepseek-ai"] and len(parts) > 2:
         package, path = "/".join(parts[1:3]), "/".join(parts[3:])
         cpu = ABI[abi]["npm_cpu"]
         if package in ANDROID_DESKTOP_PACKAGES:
             return "desktop-package"
-        if package.startswith("@deepseek-ai/libreoffice-kit-") and package != f"@deepseek-ai/libreoffice-kit-linux-{cpu}-glibc":
-            return "foreign-platform-package"
+        if package in LITE_DROP_PACKAGES:
+            return "lite-package"
+        if package.startswith("@deepseek-ai/libreoffice-kit-"):
+            # Lite keeps the JS converter API; the ~230 MB native engine is optional and
+            # absent, so office conversion reports unavailable instead of bloating the APK.
+            return "lite-package"
         if package.startswith("@deepseek-ai/node-addon-system-"):
             # JSONL and SQLite persistence both load this ABI's glibc flock addon.
             if package != f"@deepseek-ai/node-addon-system-linux-{cpu}" or path.startswith("bin/musl/"):
@@ -1581,7 +1608,7 @@ def cmd_assemble(args):
             rel_dir = os.path.relpath(dirpath, src)
             rel_dir = "" if rel_dir == "." else rel_dir.replace(os.sep, "/")
             dest_dir = dest_root + ("/" + rel_dir if rel_dir else "")
-            if drop_reason(rel_dir + "/", abi, args.prune_dev_metadata) not in ("desktop-package", "foreign-platform-package"):
+            if drop_reason(rel_dir + "/", abi, args.prune_dev_metadata) not in ("desktop-package", "foreign-platform-package", "lite-package"):
                 entries[dest_dir] = Entry("dir", 0o755, origin=origin)
             for name in list(dirnames):
                 full = os.path.join(dirpath, name)
