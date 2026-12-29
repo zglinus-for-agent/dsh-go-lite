@@ -1,0 +1,4 @@
+[submodule "app/test"]
+	path = app/test
+	url = https://github.com/zglinus-for-agent/dsh-go-lite-tests.git
+	branch = main
