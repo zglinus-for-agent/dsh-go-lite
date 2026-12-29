@@ -20,7 +20,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # dsh-go: only the version name is kept here. `+1` is a placeholder: the
 # versionCode is the build minute, stamped by tooling/build-apk.sh (see
 # docs/release.md「构建号」). Don't bump it by hand.
-version: 2.3.3+1
+version: 2.3.4+1
 
 environment:
   sdk: ^3.13.4
@@ -125,6 +125,12 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  shaders:
+    # Continuous per-pixel progressive backdrop blur for Impeller
+    # (lib/ui/common/progressive_blur.dart). Without this entry the blur falls
+    # back to seven stacked BackdropFilters and the chat header/chrome stutters.
+    - shaders/fx/progressive_blur.frag
 
   fonts:
     # App icons: a Phosphor subset made by tool/make_icon_font.py; use AppIcons.
