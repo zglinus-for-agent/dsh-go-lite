@@ -15,6 +15,7 @@
 - 辅助账号（自动化）：[zglinus-for-agent](https://github.com/zglinus-for-agent)
 - 项目仓库：[zglinus-for-agent/dsh-go-lite](https://github.com/zglinus-for-agent/dsh-go-lite)
 - 原项目：基于 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)（上游提交 `8d197d8a9`，原作者 `ccch1mneyyy`）
+- 测试用例：已拆到独立公开仓库 [dsh-go-lite-tests](https://github.com/zglinus-for-agent/dsh-go-lite-tests)；本仓库不包含任何测试代码
 
 ## 下载
 
