@@ -67,7 +67,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     private lateinit var appContext: Context
     private var boundControl: PhoneControl? = null
     private var companion: CompanionPhoneBridge? = null
-    private var companionScreen: CompanionScreenBridge? = null
     private var traceChannel: PhoneTraceChannel? = null
     private var activity: ActivityPluginBinding? = null
     private var sink: ((Map<String, Any?>) -> Unit)? = null
@@ -99,12 +98,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
 
     private fun ensureControl(): PhoneControl =
         boundControl ?: bindControl(PhoneControl.get(appContext))
-
-    private fun ensureCompanionScreen(): CompanionScreenBridge {
-        companionScreen?.let { return it }
-        val target = checkNotNull(messenger)
-        return CompanionScreenBridge(appContext, ensureControl(), target).also { companionScreen = it }
-    }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
@@ -144,7 +137,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             }
         }
         attachOperator(binding)
-        attachCompanionScreenLazy(binding)
         attachTraceLazy(binding)
         events = EventChannel(binding.binaryMessenger, "dsh/phone/events").also { it.setStreamHandler(this) }
         previewEvents = EventChannel(binding.binaryMessenger, "dsh/phone/preview").also { channel ->
@@ -176,26 +168,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         // Only warm PhoneControl/kept channels off-main when Phone Control is enabled.
         PhoneControl.prewarmIfEnabled(appContext) { ctrl ->
             main.post { if (attached) bindControl(ctrl) }
-        }
-    }
-
-    private fun attachCompanionScreenLazy(binding: FlutterPlugin.FlutterPluginBinding) {
-        val target = binding.binaryMessenger
-        target.setMessageHandler(COMPANION_SCREEN_CHANNEL) { message, reply ->
-            if (!attached) {
-                reply.reply(null)
-                return@setMessageHandler
-            }
-            var realHandler: BinaryMessenger.BinaryMessageHandler? = null
-            val capture = object : BinaryMessenger by target {
-                override fun setMessageHandler(channel: String, handler: BinaryMessenger.BinaryMessageHandler?) {
-                    if (channel == COMPANION_SCREEN_CHANNEL) realHandler = handler
-                    target.setMessageHandler(channel, handler)
-                }
-            }
-            companionScreen = CompanionScreenBridge(appContext, ensureControl(), capture)
-            val handler = realHandler
-            if (handler != null) handler.onMessage(message, reply) else reply.reply(null)
         }
     }
 
@@ -260,8 +232,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         operatorChannel.setMethodCallHandler(null)
         companion?.detach()
         companion = null
-        companionScreen?.close() ?: messenger?.setMessageHandler(COMPANION_SCREEN_CHANNEL, null)
-        companionScreen = null
         traceChannel?.close()
         traceChannel = null
         traceMethodChannel?.setMethodCallHandler(null)
@@ -426,16 +396,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             if (companion?.handle(call, result) == true) return
         }
         when (call.method) {
-            "companionScreenState" -> {
-                val screen = ensureCompanionScreen()
-                val args = call.arguments as? Map<*, *>
-                if (args?.get("op") == "finish") async(result) { screen.state(args) }
-                else result.success(screen.state(args))
-            }
-            "companionScreenSample" -> {
-                val screen = ensureCompanionScreen()
-                async(result) { screen.sample(call.arguments as? Map<*, *>) }
-            }
             "status" -> {
                 val existing = boundControl ?: PhoneControl.peek()
                 if (existing != null) {
