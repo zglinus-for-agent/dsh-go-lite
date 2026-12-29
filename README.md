@@ -18,6 +18,8 @@
 - 本机 DSH 引擎与 Ubuntu rootfs（自带 git、Python/pip、Node）
 - 更新、通知保活、多语言、诊断
 
+APK 约 186 MB；为控制体积，已移除语音识别/TTS 的 Android 模型与 ONNX Runtime，并在内置引擎中裁掉未挂载的语音/朗读/inspector 包以及 LibreOffice 原生转换引擎（Office 文档转换会报告不可用，Office JS 接口保留）。
+
 ## 已移除
 
 门廊社交、酒馆、论坛、社区、创意工坊、求 Star 弹窗、首页与分享功能（分享卡/离线分享码/托管分享链接/会话导出/个人配置分享/对话回放/匿名统计）、蜂巢、Agent 团队、定时任务、DS Bot、桌宠、伙伴小屋、鲸屿 3D、特效与触感/特效层、外部 Agent 后端、语音输入/实时语音通话、推理翻译、内嵌官方 DSH Web 模式、精简模式，以及 iOS/鸿蒙/桌面端宿主与发布流程。
