@@ -78,7 +78,7 @@ jobs:
         id: version
         run: |
           base=$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' app/pubspec.yaml)
-          name="$base.1"
+          name="$base.2"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - name: Materialize release signing key
